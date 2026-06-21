@@ -1,0 +1,3726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>STOWMASTER v6.5 — Guided Setup Wizard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg-panel: #111726;
+    --bg-elev: #1a2235;
+    --ink: #e8ecf4;
+    --ink-mute: #8b95ad;
+    --ink-dim: #5a6578;
+    --line: #232c42;
+    --line-warm: #2a334a;
+    --accent: #ffb74d;
+    --accent-2: #4ecdc4;
+    --accent-3: #ff6b6b;
+    --accent-4: #95e1a3;
+    --accent-5: #b388ff;
+    --grain: #d4a574;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --display: 'Fraunces', Georgia, serif;
+    --sans: 'Inter Tight', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg); color: var(--ink); font-family: var(--sans);
+    font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; min-height: 100vh;
+  }
+  body {
+    background-image:
+      radial-gradient(ellipse 1200px 600px at 50% -200px, rgba(255,183,77,0.06), transparent 60%),
+      radial-gradient(ellipse 800px 400px at 100% 100%, rgba(78,205,196,0.04), transparent 60%);
+    background-attachment: fixed;
+  }
+  header {
+    border-bottom: 1px solid var(--line);
+    padding: 16px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(10,14,26,0.85); backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .brand { display: flex; align-items: baseline; gap: 14px; }
+  .brand .mark { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+  .brand .mark::first-letter { color: var(--accent); }
+  .brand .tag {
+    font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--ink-mute);
+    padding: 4px 8px; border: 1px solid var(--line); border-radius: 2px;
+  }
+  .brand .ver { color: var(--accent-5); }
+  .vessel-pick {
+    display: flex; gap: 0;
+    background: var(--bg-elev); border: 1px solid var(--line);
+    border-radius: 3px; padding: 3px;
+  }
+  .vessel-pick button {
+    background: none; border: none; color: var(--ink-mute);
+    padding: 6px 14px; font-family: var(--mono); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    cursor: pointer; border-radius: 2px;
+  }
+  .vessel-pick button.active { background: var(--accent); color: #1a1408; }
+  .head-meta {
+    font-family: var(--mono); font-size: 11px; color: var(--ink-mute);
+    display: flex; gap: 16px;
+  }
+  .head-meta span b { color: var(--accent); font-weight: 500; }
+  .head-meta .status.ok b { color: var(--accent-4); }
+  .head-meta .status.fail b { color: var(--accent-3); }
+
+  .app {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    min-height: calc(100vh - 67px);
+  }
+  .pane {
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    max-height: calc(100vh - 67px);
+  }
+  .pane:last-child { border-right: none; }
+
+  /* Bottom pane = full-width Approved Plan, NOT scrolled */
+  .bottom-pane {
+    border-top: 2px solid var(--accent);
+    background: var(--bg-panel);
+    padding: 20px 28px;
+  }
+  .bottom-pane-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .bottom-pane-head h2 {
+    font-family: var(--mono); font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.18em; color: var(--ink-mute);
+  }
+  .bottom-pane-head h2 b { color: var(--accent); font-weight: 500; margin-right: 8px; }
+  .bottom-pane-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+  .bottom-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 14px 16px;
+  }
+  .bottom-card h3 {
+    font-family: var(--display); font-size: 13px; font-weight: 600;
+    margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .bottom-card table.dt { font-size: 10px; }
+  .bottom-card table.dt th { font-size: 8px; padding: 4px 3px; }
+  .bottom-card table.dt td { padding: 3px 3px; }
+  .bottom-card .issues li { font-size: 10px; padding: 4px 0 4px 16px; }
+  .bottom-card .res-row { font-size: 10px; padding: 3px 0; }
+  .bottom-card { max-height: 320px; overflow-y: auto; }
+
+  .pane-head {
+    padding: 14px 22px 10px;
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0;
+    background: rgba(17,23,38,0.95); backdrop-filter: blur(10px);
+    z-index: 10;
+  }
+  .pane-head h2 {
+    font-family: var(--mono); font-size: 10px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.18em; color: var(--ink-mute);
+  }
+  .pane-head h2 b { color: var(--accent); font-weight: 500; margin-right: 8px; }
+
+  .group { padding: 16px 22px; border-bottom: 1px solid var(--line); }
+  .group-title {
+    font-family: var(--display); font-size: 15px; font-weight: 600;
+    margin-bottom: 12px; color: var(--ink); display: flex; align-items: center; gap: 8px;
+  }
+  .group-title::before {
+    content: ''; width: 3px; height: 14px; background: var(--accent); display: inline-block;
+  }
+  .group-title small { font-family: var(--mono); font-size: 9px; color: var(--ink-dim); font-weight: 400; margin-left: auto; }
+
+  .field { margin-bottom: 10px; }
+  .field label {
+    display: block; font-family: var(--mono); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--ink-mute); margin-bottom: 4px;
+  }
+  .field label .unit { color: var(--ink-dim); text-transform: none; letter-spacing: 0; }
+  .field label .req { color: var(--accent-3); margin-left: 2px; }
+  .field input, .field select {
+    width: 100%; background: var(--bg-elev); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 3px;
+    padding: 8px 10px; font-family: var(--mono); font-size: 13px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--accent); background: #1d2640;
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .hold-card {
+    background: var(--bg-elev); border: 1px solid var(--line);
+    border-radius: 4px; padding: 12px; margin-bottom: 10px;
+  }
+  .hold-card .hold-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .hold-card .hno {
+    font-family: var(--display); font-weight: 600;
+    color: var(--accent); font-size: 16px;
+  }
+  .hold-card .hold-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    font-family: var(--mono); font-size: 11px;
+  }
+  .hold-card input, .hold-card select {
+    background: var(--bg); border: 1px solid var(--line-warm);
+    color: var(--ink); padding: 5px 7px; border-radius: 2px;
+    font-family: var(--mono); font-size: 11px; width: 100%;
+  }
+  .hold-card .mini-lab {
+    font-size: 9px; color: var(--ink-dim);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px;
+  }
+  .hold-card .x-btn {
+    background: transparent; border: 1px solid var(--line);
+    color: var(--ink-dim); padding: 2px 8px; font-family: var(--mono);
+    font-size: 9px; border-radius: 2px; cursor: pointer;
+  }
+  .hold-card .x-btn:hover { color: var(--accent-3); border-color: var(--accent-3); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent); color: #1a1408; border: none;
+    padding: 11px 18px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    cursor: pointer; border-radius: 3px;
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px -8px rgba(255,183,77,0.5); }
+  .btn:active { transform: translateY(0); }
+  .btn.ghost { background: transparent; color: var(--ink-mute); border: 1px solid var(--line); }
+  .btn.ghost:hover { color: var(--ink); border-color: var(--accent); box-shadow: none; }
+  .btn.full { width: 100%; justify-content: center; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-bigsolve {
+    width: 100%; padding: 18px 24px;
+    background: linear-gradient(135deg, var(--accent) 0%, #ff8a3d 100%);
+    color: #1a1408; font-family: var(--display); font-weight: 700;
+    font-size: 16px; text-transform: uppercase; letter-spacing: 0.08em;
+    border: none; border-radius: 4px; cursor: pointer; margin: 0;
+    transition: all 0.15s;
+    box-shadow: 0 4px 14px -4px rgba(255,138,61,0.4);
+  }
+  .btn-bigsolve:hover { transform: translateY(-2px); box-shadow: 0 8px 24px -6px rgba(255,138,61,0.6); }
+  .btn-bigsolve:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-bigsolve .iter { font-family: var(--mono); font-size: 10px; font-weight: 500; opacity: 0.7; display: block; margin-top: 2px; }
+  .btn-bigsolve.stale {
+    animation: stalePulse 1.6s ease-in-out infinite;
+    background: linear-gradient(135deg, #ff8a3d 0%, #ff6b6b 100%);
+  }
+  @keyframes stalePulse {
+    0%, 100% { box-shadow: 0 4px 14px -4px rgba(255,138,61,0.4); }
+    50% { box-shadow: 0 6px 22px -4px rgba(255,107,107,0.7); }
+  }
+  .stale-pill {
+    display: none;
+    padding: 3px 10px;
+    background: rgba(255,107,107,0.15);
+    color: var(--accent-3);
+    border: 1px solid rgba(255,107,107,0.4);
+    border-radius: 12px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-left: 8px;
+  }
+
+  .btn-row { display: flex; gap: 8px; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+
+  .viz-wrap { padding: 26px; }
+  .viz-head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 16px;
+  }
+  .viz-head h1 {
+    font-family: var(--display); font-size: 30px; font-weight: 800;
+    letter-spacing: -0.02em; line-height: 1;
+  }
+  .viz-head .sub {
+    font-family: var(--mono); font-size: 11px; color: var(--ink-mute);
+    margin-top: 6px; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+
+  .verdict {
+    padding: 22px 26px;
+    border-radius: 6px;
+    margin-bottom: 22px;
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 22px;
+    align-items: center;
+  }
+  .verdict.pass { border-color: rgba(149,225,163,0.4); background: linear-gradient(135deg, rgba(149,225,163,0.06), rgba(78,205,196,0.03)); }
+  .verdict.fail { border-color: rgba(255,107,107,0.4); background: linear-gradient(135deg, rgba(255,107,107,0.08), rgba(255,107,107,0.02)); }
+  .verdict.warn { border-color: rgba(255,183,77,0.4); background: linear-gradient(135deg, rgba(255,183,77,0.08), rgba(255,183,77,0.02)); }
+  .verdict-icon {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--display); font-weight: 800; font-size: 28px;
+  }
+  .verdict.pass .verdict-icon { background: rgba(149,225,163,0.15); color: var(--accent-4); border: 1.5px solid var(--accent-4); }
+  .verdict.fail .verdict-icon { background: rgba(255,107,107,0.15); color: var(--accent-3); border: 1.5px solid var(--accent-3); }
+  .verdict.warn .verdict-icon { background: rgba(255,183,77,0.15); color: var(--accent); border: 1.5px solid var(--accent); }
+  .verdict-body h2 { font-family: var(--display); font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .verdict.pass .verdict-body h2 { color: var(--accent-4); }
+  .verdict.fail .verdict-body h2 { color: var(--accent-3); }
+  .verdict.warn .verdict-body h2 { color: var(--accent); }
+  .verdict-body .verdict-sub { font-family: var(--mono); font-size: 11px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.1em; }
+  .verdict-cargo {
+    text-align: right; font-family: var(--display); font-weight: 600;
+  }
+  .verdict-cargo .num { font-size: 32px; color: var(--accent); line-height: 1; }
+  .verdict-cargo .unit { font-family: var(--mono); font-size: 11px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* ---------- Pareto comparison strip ---------- */
+  #paretoStrip {
+    margin-bottom: 18px;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, rgba(255,138,61,0.04), rgba(78,205,196,0.04));
+    border: 1px solid var(--line);
+    border-radius: 5px;
+  }
+  .pareto-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; padding-bottom: 8px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .pareto-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  .pareto-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ink-dim);
+    border-radius: 4px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pareto-card:hover {
+    background: var(--bg-elev);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px -4px rgba(0,0,0,0.25);
+  }
+  .pareto-card.active {
+    background: var(--bg-elev);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .pareto-card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 4px;
+    font-family: var(--mono); text-transform: uppercase;
+  }
+  .pareto-cargo {
+    display: flex; align-items: baseline; gap: 4px; margin: 4px 0;
+  }
+  .pareto-cargo .pareto-mt {
+    font-family: var(--display); font-size: 22px; font-weight: 600;
+    letter-spacing: -0.02em; line-height: 1;
+  }
+  .pareto-cargo .pareto-unit {
+    font-family: var(--mono); font-size: 10px; color: var(--ink-dim);
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .pareto-cargo .pareto-delta {
+    margin-left: auto; font-family: var(--mono); font-size: 11px; font-weight: 500;
+  }
+  .pareto-status {
+    font-family: var(--mono); font-size: 9px;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    margin-bottom: 6px;
+  }
+  .pareto-metrics {
+    display: flex; gap: 10px; font-family: var(--mono); font-size: 9px;
+    color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.06em;
+    padding-top: 6px; border-top: 1px dashed var(--line);
+  }
+  @media (max-width: 1280px) {
+    .pareto-cards { grid-template-columns: 1fr; gap: 8px; }
+  }
+
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: var(--bg-panel); border: 1px solid var(--line);
+    padding: 14px 16px; border-radius: 4px;
+    position: relative; overflow: hidden;
+  }
+  .kpi .lab { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--ink-mute); margin-bottom: 6px; }
+  .kpi .val { font-family: var(--display); font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+  .kpi .unit { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); margin-left: 4px; }
+  .kpi .delta { font-family: var(--mono); font-size: 10px; margin-top: 6px; color: var(--ink-mute); }
+  .kpi::before { content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background: var(--ink-dim); }
+  .kpi.ok::before { background: var(--accent-4); }
+  .kpi.warn::before { background: var(--accent); }
+  .kpi.fail::before { background: var(--accent-3); }
+  .kpi.ok .val { color: var(--accent-4); }
+  .kpi.warn .val { color: var(--accent); }
+  .kpi.fail .val { color: var(--accent-3); }
+
+  .ship-panel, .chart {
+    background: var(--bg-panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 22px 24px; margin-bottom: 16px;
+  }
+  .ship-panel-title, .chart h3 {
+    font-family: var(--display); font-size: 16px; font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .ship-panel-title {
+    font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--ink-mute);
+    margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .chart .sub {
+    font-family: var(--mono); font-size: 10px; color: var(--ink-mute);
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px;
+  }
+
+  .result-card { padding: 16px 22px; border-bottom: 1px solid var(--line); }
+  .result-card h3 { font-family: var(--display); font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+  .res-row {
+    display: flex; justify-content: space-between; padding: 6px 0;
+    font-family: var(--mono); font-size: 12px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .res-row:last-child { border-bottom: none; }
+  .res-row .lab { color: var(--ink-mute); }
+  .res-row .val { color: var(--ink); font-weight: 500; }
+  .res-row .val.ok { color: var(--accent-4); }
+  .res-row .val.warn { color: var(--accent); }
+  .res-row .val.fail { color: var(--accent-3); }
+
+  .issues { list-style: none; }
+  .issues li {
+    padding: 7px 0 7px 18px; border-bottom: 1px dashed var(--line);
+    font-size: 12px; color: var(--ink-mute); position: relative; line-height: 1.4;
+  }
+  .issues li:last-child { border: none; }
+  .issues li::before {
+    content: '!'; position: absolute; left: 0;
+    color: var(--accent-3); font-family: var(--mono); font-weight: 700;
+  }
+  .issues li.ok::before { content: '✓'; color: var(--accent-4); }
+  .issues li.warn::before { content: '!'; color: var(--accent); }
+
+  svg text { font-family: var(--mono); fill: var(--ink-mute); }
+
+  .marker { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+  table.dt {
+    width: 100%; border-collapse: collapse;
+    font-family: var(--mono); font-size: 11px; margin-top: 8px;
+  }
+  table.dt th {
+    text-align: left; color: var(--ink-mute); font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    font-size: 9px; padding: 8px 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  table.dt td { padding: 5px 6px; border-bottom: 1px dashed var(--line); color: var(--ink); }
+  table.dt td.num { text-align: right; }
+  table.dt tr:hover td { background: rgba(255,183,77,0.04); }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line-warm); border-radius: 4px; }
+
+  .help-tip {
+    font-size: 11px; color: var(--ink-dim); line-height: 1.5;
+    padding: 12px 16px; background: rgba(255,183,77,0.04);
+    border-left: 2px solid var(--accent); margin-bottom: 12px;
+  }
+  .help-tip b { color: var(--accent); }
+
+  details summary {
+    cursor: pointer; font-family: var(--mono); font-size: 10px;
+    color: var(--accent-5); text-transform: uppercase; letter-spacing: 0.12em;
+    padding: 4px 0; margin-bottom: 6px; outline: none;
+  }
+  details summary:hover { color: var(--ink); }
+
+  .vhm-pair-row {
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 4px;
+    margin-bottom: 3px; align-items: center;
+  }
+  .vhm-pair-row input {
+    background: var(--bg) !important; border: 1px solid var(--line-warm) !important;
+    color: var(--ink); padding: 3px 6px !important; font-family: var(--mono);
+    font-size: 10px !important; border-radius: 2px;
+  }
+  .vhm-pair-row .rm-btn {
+    background: transparent; border: 1px solid var(--line);
+    color: var(--ink-dim); padding: 2px 6px;
+    font-family: var(--mono); font-size: 9px; border-radius: 2px; cursor: pointer;
+  }
+
+  .footer-note {
+    font-family: var(--mono); font-size: 9px; color: var(--ink-dim);
+    text-align: center; padding: 14px;
+    text-transform: uppercase; letter-spacing: 0.15em;
+    border-top: 1px solid var(--line);
+  }
+
+  /* ---------- Voyage top bar ---------- */
+  .voyage-bar {
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(135deg, rgba(255,183,77,0.04), rgba(78,205,196,0.04));
+    padding: 14px 24px;
+  }
+  .voyage-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .voyage-col {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 18px;
+  }
+  .voyage-col h3 {
+    font-family: var(--mono); font-size: 10px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--accent); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .voyage-col h3 .badge {
+    background: rgba(255,183,77,0.12); color: var(--accent);
+    padding: 2px 7px; border-radius: 2px; font-size: 9px;
+    font-weight: 500;
+  }
+  .voyage-col h3.disc { color: var(--accent-2); }
+  .voyage-col h3.disc .badge { background: rgba(78,205,196,0.12); color: var(--accent-2); }
+  .vy-mode-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+  .vy-mode-toggle {
+    display: flex; gap: 0; background: var(--bg-elev);
+    border: 1px solid var(--line); border-radius: 3px; padding: 3px;
+  }
+  .vy-mode-toggle button {
+    background: none; border: none; color: var(--ink-mute);
+    padding: 6px 14px; font-family: var(--mono); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    cursor: pointer; border-radius: 2px;
+  }
+  .vy-mode-toggle button.active { background: var(--accent); color: #1a1408; }
+  .vy-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .vy-grid.three { grid-template-columns: repeat(3, 1fr); }
+  .vy-grid.two { grid-template-columns: repeat(2, 1fr); }
+  .vy-field label {
+    display: block; font-family: var(--mono); font-size: 9px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--ink-mute); margin-bottom: 3px;
+  }
+  .vy-field label .unit { color: var(--ink-dim); text-transform: none; letter-spacing: 0; }
+  .vy-field input, .vy-field select {
+    width: 100%; background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line-warm); border-radius: 2px;
+    padding: 6px 8px; font-family: var(--mono); font-size: 11px;
+  }
+  .vy-field input:focus, .vy-field select:focus { outline: none; border-color: var(--accent); }
+  .vy-port-block { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line-warm); }
+  .vy-port-block:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+  .vy-port-block h4 {
+    font-family: var(--mono); font-size: 10px; font-weight: 500;
+    color: var(--ink-mute); margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .vy-window-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    background: rgba(149,225,163,0.1);
+    color: var(--accent-4);
+    border: 1px solid rgba(149,225,163,0.3);
+    border-radius: 12px;
+    font-family: var(--mono); font-size: 10px;
+    margin-top: 6px;
+  }
+  .vy-window-pill.over { background: rgba(255,107,107,0.08); color: var(--accent-3); border-color: rgba(255,107,107,0.3); }
+  .vy-grade-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 90px 90px 110px;
+    gap: 6px;
+    align-items: end;
+    margin-bottom: 6px;
+    padding: 6px 8px;
+    background: var(--bg);
+    border-radius: 3px;
+    border-left: 3px solid var(--accent);
+  }
+  .vy-grade-row.gb { border-left-color: var(--grain-b); }
+  .vy-grade-row input, .vy-grade-row select {
+    background: var(--bg-elev) !important;
+  }
+
+  @media (max-width: 1280px) {
+    .app { grid-template-columns: 360px 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .voyage-grid { grid-template-columns: 1fr; }
+    .vy-grid { grid-template-columns: repeat(3, 1fr); }
+    .bottom-pane-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .pane { max-height: none; border-right: none; border-left: none; border-bottom: 1px solid var(--line); }
+    .vy-grid { grid-template-columns: repeat(2, 1fr); }
+    .vy-grade-row { grid-template-columns: 1fr; }
+    .bottom-pane-grid { grid-template-columns: 1fr 1fr; }
+  }
+  /* ============ GUIDED WIZARD ============ */
+  .wiz-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(10,14,24,0.97); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .wiz-overlay.active { display: flex; }
+  .wiz-modal {
+    background: var(--bg-panel); border: 1px solid var(--line);
+    border-radius: 12px; width: 100%; max-width: 680px;
+    max-height: 92vh; display: flex; flex-direction: column;
+    box-shadow: 0 24px 80px -20px rgba(0,0,0,0.7);
+    overflow: hidden;
+  }
+  .wiz-header {
+    padding: 20px 28px 16px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(135deg, rgba(255,138,61,0.06), rgba(78,205,196,0.06));
+  }
+  .wiz-progress-track {
+    height: 4px; background: var(--bg-elev); border-radius: 2px;
+    overflow: hidden; margin-bottom: 14px;
+  }
+  .wiz-progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.3s ease; border-radius: 2px;
+  }
+  .wiz-step-label {
+    font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--ink-mute);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .wiz-step-label .skip-link {
+    color: var(--ink-dim); cursor: pointer; text-decoration: underline;
+    font-size: 9px;
+  }
+  .wiz-step-label .skip-link:hover { color: var(--accent); }
+  .wiz-body {
+    padding: 28px; overflow-y: auto; flex: 1;
+  }
+  .wiz-body h2 {
+    font-family: var(--display); font-size: 24px; font-weight: 600;
+    letter-spacing: -0.02em; margin-bottom: 8px; color: var(--ink);
+  }
+  .wiz-body .wiz-intro {
+    font-size: 14px; line-height: 1.6; color: var(--ink-mute);
+    margin-bottom: 22px;
+  }
+  .wiz-field { margin-bottom: 20px; }
+  .wiz-field label {
+    display: block; font-family: var(--display); font-size: 15px;
+    font-weight: 600; color: var(--ink); margin-bottom: 4px;
+  }
+  .wiz-field .wiz-where {
+    font-size: 12px; line-height: 1.5; color: var(--accent-2);
+    margin-bottom: 8px; padding: 8px 12px;
+    background: rgba(78,205,196,0.06); border-left: 2px solid var(--accent-2);
+    border-radius: 0 4px 4px 0;
+  }
+  .wiz-field .wiz-where b { color: var(--accent-5); }
+  .wiz-field input, .wiz-field select {
+    width: 100%; background: var(--bg); color: var(--ink);
+    border: 1.5px solid var(--line-warm); border-radius: 6px;
+    padding: 12px 14px; font-family: var(--mono); font-size: 16px;
+    transition: border-color 0.15s;
+  }
+  .wiz-field input:focus, .wiz-field select:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .wiz-field .wiz-unit-row { display: flex; align-items: center; gap: 10px; }
+  .wiz-field .wiz-unit-row input { flex: 1; }
+  .wiz-field .wiz-unit-tag {
+    font-family: var(--mono); font-size: 13px; color: var(--ink-mute);
+    white-space: nowrap;
+  }
+  .wiz-warn {
+    font-size: 12px; line-height: 1.5; color: var(--accent-3);
+    margin-top: 8px; padding: 8px 12px;
+    background: rgba(255,107,107,0.08); border-radius: 4px;
+    display: none;
+  }
+  .wiz-warn.show { display: block; }
+  .wiz-twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 560px) { .wiz-twocol { grid-template-columns: 1fr; } }
+  .wiz-footer {
+    padding: 16px 28px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px;
+  }
+  .wiz-btn {
+    font-family: var(--mono); font-size: 12px; text-transform: uppercase;
+    letter-spacing: 0.1em; padding: 12px 24px; border-radius: 6px;
+    cursor: pointer; border: 1px solid var(--line-warm);
+    background: var(--bg-elev); color: var(--ink-mute);
+    transition: all 0.15s;
+  }
+  .wiz-btn:hover { border-color: var(--ink-mute); color: var(--ink); }
+  .wiz-btn.primary {
+    background: linear-gradient(135deg, var(--accent), #ff7a3d);
+    color: #1a1408; border: none; font-weight: 600;
+  }
+  .wiz-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -6px rgba(255,138,61,0.6); }
+  .wiz-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .wiz-template-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+  .wiz-template-card {
+    background: var(--bg-elev); border: 1.5px solid var(--line);
+    border-radius: 8px; padding: 18px; cursor: pointer; transition: all 0.15s;
+  }
+  .wiz-template-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .wiz-template-card.selected { border-color: var(--accent); background: rgba(255,138,61,0.06); }
+  .wiz-template-card h3 { font-family: var(--display); font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .wiz-template-card .specs { font-family: var(--mono); font-size: 11px; color: var(--ink-mute); line-height: 1.6; }
+  .wiz-review-table { width: 100%; font-family: var(--mono); font-size: 12px; border-collapse: collapse; }
+  .wiz-review-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); }
+  .wiz-review-table td:first-child { color: var(--ink-mute); }
+  .wiz-review-table td:last-child { text-align: right; color: var(--ink); font-weight: 500; }
+  .wiz-review-section { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--accent); margin: 16px 0 4px; }
+  .launch-wizard-btn {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.1em; padding: 8px 16px; border-radius: 6px;
+    cursor: pointer; border: none;
+    background: linear-gradient(135deg, #4ecdc4, #44b5ad); color: #07201e;
+    font-weight: 600;
+  }
+  .launch-wizard-btn:hover { transform: translateY(-1px); }
+</style>
+</head>
+<body>
+
+<!-- ============ GUIDED WIZARD OVERLAY ============ -->
+<div class="wiz-overlay" id="wizOverlay">
+  <div class="wiz-modal">
+    <div class="wiz-header">
+      <div class="wiz-progress-track"><div class="wiz-progress-fill" id="wizProgress" style="width:0%"></div></div>
+      <div class="wiz-step-label">
+        <span id="wizStepLabel">Step 1 of 9</span>
+        <span class="skip-link" id="wizSkipAll" onclick="wizSkipToExpert()">Skip — I'll use the full form ›</span>
+      </div>
+    </div>
+    <div class="wiz-body" id="wizBody"><!-- steps injected here --></div>
+    <div class="wiz-footer">
+      <button class="wiz-btn" id="wizBack" onclick="wizPrev()">‹ Back</button>
+      <button class="wiz-btn primary" id="wizNext" onclick="wizNext()">Next ›</button>
+    </div>
+  </div>
+</div>
+
+
+<header>
+  <div class="brand">
+    <div class="mark">STOWMASTER<span class="ver"> v6.5</span></div>
+    <div class="tag">Handy &amp; Supra · BW Optimization · Multi-Grade · Dep/Arr</div>
+  </div>
+  <div class="vessel-pick">
+    <button class="active" data-class="HANDY">Handysize</button>
+    <button data-class="SUPRA">Supramax</button>
+  </div>
+  <div class="head-meta">
+    <button class="launch-wizard-btn" onclick="wizStart()">✦ Guided Setup</button>
+    <span class="status ok">STATUS · <b id="hdrStatus">READY</b></span>
+    <span>CARGO · <b id="hdrCargo">— MT</b></span>
+  </div>
+</header>
+
+<!-- VOYAGE TOP BAR — Cargo Info + Port Restrictions -->
+<div class="voyage-bar">
+  <div class="voyage-grid">
+
+    <!-- LEFT: VOYAGE / CARGO -->
+    <div class="voyage-col">
+      <h3>⬡ Voyage &amp; Cargo <span class="badge">CHARTER PARTY</span></h3>
+
+      <!-- Mode toggle -->
+      <div class="vy-mode-row">
+        <div class="vy-mode-toggle" id="vyModeToggle">
+          <button class="active" data-mode="MAX">Maximize</button>
+          <button data-mode="TARGET">Target Qty</button>
+        </div>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:0.1em">
+          99% of voyages → Maximize
+        </span>
+      </div>
+
+      <!-- Target params (shown only when TARGET) -->
+      <div id="vyTargetParams" style="display:none;margin-bottom:10px">
+        <div class="vy-grid">
+          <div class="vy-field">
+            <label>CP Qty <span class="unit">mt</span></label>
+            <input type="number" id="vTotalTarget" value="30000" oninput="updateVoyageDisplay();scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Tolerance <span class="unit">%</span></label>
+            <input type="number" step="0.5" id="vTotalMoloo" value="5" oninput="updateVoyageDisplay();scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Type</label>
+            <select id="vTotalTolType" onchange="updateVoyageDisplay();scheduleResolve()">
+              <option value="MOLOO">MOLOO (Owner)</option>
+              <option value="MOLCHOPT">MOLCHOPT (Chrtrr)</option>
+              <option value="MOO">MOO (more only)</option>
+              <option value="MCO">MCO (more only, chrtrr)</option>
+              <option value="LOO">LOO (less only)</option>
+              <option value="LCO">LCO (less only, chrtrr)</option>
+              <option value="MNMX">MNMX (min/max specified)</option>
+            </select>
+          </div>
+          <div class="vy-field">
+            <label>Cargo window</label>
+            <div id="vTotalWindow" class="vy-window-pill" style="margin:0;width:100%;text-align:center;padding:6px 8px">— mt</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cargo grades -->
+      <div class="vy-port-block">
+        <h4>Cargo Grade(s)</h4>
+        <div id="vyGradesList"></div>
+        <button class="btn ghost" id="vyAddGradeBtn" onclick="addGrade()" style="font-size:9px;padding:5px 10px;margin-top:4px">+ Add Grade</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: PORTS -->
+    <div class="voyage-col">
+      <h3 class="disc">⚓ Port Restrictions <span class="badge">LOAD + DISCHARGE</span></h3>
+
+      <!-- LOAD PORT -->
+      <div class="vy-port-block">
+        <h4 style="color:var(--accent)">● Load Port</h4>
+        <div class="vy-grid">
+          <div class="vy-field">
+            <label>Port name</label>
+            <input type="text" id="vPLName" value="Mississippi" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Max draft <span class="unit">m</span></label>
+            <input type="number" step="0.01" id="vPLDraft" value="10.0" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Water ρ <span class="unit">t/m³</span></label>
+            <input type="number" step="0.001" id="vPLDensity" value="1.002" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Max air draft <span class="unit">m</span></label>
+            <input type="number" step="0.1" id="vPLAir" value="42" oninput="scheduleResolve()" />
+          </div>
+        </div>
+        <div class="vy-grid three" style="margin-top:6px">
+          <div class="vy-field">
+            <label>Max trim <span class="unit">m</span></label>
+            <input type="number" step="0.1" id="vPLTrim" value="1.5" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Berth LOA <span class="unit">m</span></label>
+            <input type="number" id="vPLBerth" value="220" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Tidal window <span class="unit">hrs</span></label>
+            <input type="text" id="vPLTide" value="—" oninput="scheduleResolve()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- DISCHARGE PORT -->
+      <div class="vy-port-block">
+        <h4 style="color:var(--accent-2)">● Discharge Port</h4>
+        <div class="vy-grid">
+          <div class="vy-field">
+            <label>Port name</label>
+            <input type="text" id="vPDName" value="Rotterdam" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Max draft <span class="unit">m</span></label>
+            <input type="number" step="0.01" id="vPDDraft" value="14.5" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Water ρ <span class="unit">t/m³</span></label>
+            <input type="number" step="0.001" id="vPDDensity" value="1.025" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Max air draft <span class="unit">m</span></label>
+            <input type="number" step="0.1" id="vPDAir" value="48" oninput="scheduleResolve()" />
+          </div>
+        </div>
+        <div class="vy-grid three" style="margin-top:6px">
+          <div class="vy-field">
+            <label>Max trim <span class="unit">m</span></label>
+            <input type="number" step="0.1" id="vPDTrim" value="2.0" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Berth LOA <span class="unit">m</span></label>
+            <input type="number" id="vPDBerth" value="240" oninput="scheduleResolve()" />
+          </div>
+          <div class="vy-field">
+            <label>Tidal window <span class="unit">hrs</span></label>
+            <input type="text" id="vPDTide" value="—" oninput="scheduleResolve()" />
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;font-family:var(--mono);font-size:9px;color:var(--ink-dim);line-height:1.5">
+        DEP draft limit = min(summer, load port draft × ρ adj). ARR draft limit = min(summer, disch port draft × ρ adj). FWA applied automatically for fresh/brackish water.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RISK PROFILE / OPTIMIZATION AGGRESSION -->
+  <div style="margin-top:14px;background:var(--bg-panel);border:1px solid var(--line);border-radius:6px;padding:14px 18px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <h3 style="font-family:var(--mono);font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:0.15em;color:var(--accent-3);margin:0;display:flex;align-items:center;gap:8px">
+          ⚡ Risk Profile
+          <span style="background:rgba(255,107,107,0.12);color:var(--accent-3);padding:2px 7px;border-radius:2px;font-size:9px;font-weight:500">OWNER CHOICE</span>
+        </h3>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:0.1em">
+          Pushes structural envelope · IMO A.7.1 stability never compromised
+        </span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+        <!-- Aggression slider -->
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);text-transform:uppercase;letter-spacing:0.08em">SF/BM Envelope</span>
+          <input type="range" id="vAggression" min="80" max="110" step="2" value="100"
+                 oninput="onAggressionChange()"
+                 style="width:160px;accent-color:var(--accent)" />
+          <span id="vAggressionLabel" style="font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent);min-width:48px;text-align:right">100%</span>
+        </div>
+
+        <!-- Aggression preset chips -->
+        <div style="display:flex;gap:0;background:var(--bg-elev);border:1px solid var(--line);border-radius:3px;padding:3px">
+          <button class="agg-preset" data-val="90" onclick="setAggression(90)" style="background:none;border:none;color:var(--ink-mute);padding:5px 11px;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:0.1em;cursor:pointer;border-radius:2px">Safe 90%</button>
+          <button class="agg-preset active" data-val="100" onclick="setAggression(100)" style="background:var(--accent);color:#1a1408;border:none;padding:5px 11px;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:0.1em;cursor:pointer;border-radius:2px">NCB 100%</button>
+          <button class="agg-preset" data-val="110" onclick="setAggression(110)" style="background:none;border:none;color:var(--ink-mute);padding:5px 11px;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:0.1em;cursor:pointer;border-radius:2px">Push 110%</button>
+        </div>
+
+        <!-- Show alternatives toggle -->
+        <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--ink-mute);text-transform:uppercase;letter-spacing:0.08em;cursor:pointer">
+          <input type="checkbox" id="vShowPareto" checked onchange="scheduleResolve()" style="accent-color:var(--accent-2)" />
+          Show 3-plan Pareto
+        </label>
+      </div>
+    </div>
+    <div id="vAggressionHelp" style="margin-top:10px;font-family:var(--mono);font-size:10px;line-height:1.5;color:var(--ink-mute);padding:8px 10px;background:var(--bg);border-radius:3px">
+      <b style="color:var(--accent)">100% NCB-passing baseline.</b> Uses the empirical class-envelope SF/BM. Plans here will pass NCB review and a standard loading-computer check. IMO Grain Code A.7.1 (GMo≥0.30, heel≤12°, area≥0.075) is always enforced as a hard floor regardless of slider.
+    </div>
+  </div>
+
+</div>
+
+<div class="app">
+
+  <!-- LEFT PANE — INPUTS -->
+  <div class="pane">
+    <div class="pane-head"><h2><b>01</b>VESSEL INPUTS</h2></div>
+
+    <div class="help-tip">
+      Enter the values from your <b>Grain Loading Booklet</b>. Everything is read from the IMO-approved trim &amp; stability booklet — no guessing. Optimizer auto-tunes both cargo distribution <i>and</i> ballast distribution, then verifies departure &amp; arrival conditions both meet <b>IMO Grain Code Part A §7</b>.
+    </div>
+
+    <div style="padding:0 22px 12px">
+      <button class="btn full" onclick="quickFill()" style="background:linear-gradient(135deg,#b388ff,#9966ee);color:#1a1408;font-family:var(--mono)">
+        ⚡ QUICK-FILL FROM CLASS DEFAULTS
+      </button>
+      <div style="font-size:10px;color:var(--ink-dim);text-align:center;margin-top:6px;font-family:var(--mono)">
+        Auto-fills entire booklet for current class. Override any field after.
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Identity</div>
+      <div class="field">
+        <label>Vessel name</label>
+        <input type="text" id="vName" value="M.V. HANDY EXAMPLE" />
+      </div>
+      <div class="field">
+        <label>IMO no.</label>
+        <input type="text" id="vIMO" value="9123456" />
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Principal Dimensions <small>from booklet</small></div>
+      <div class="field-row">
+        <div class="field"><label>LBP <span class="unit">(m)</span></label><input type="number" step="0.01" id="vLBP" value="170" /></div>
+        <div class="field"><label>Beam B <span class="unit">(m)</span></label><input type="number" step="0.01" id="vBeam" value="27.2" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Mld depth <span class="unit">(m)</span></label><input type="number" step="0.01" id="vDepth" value="14.5" /></div>
+        <div class="field"><label>Summer draft <span class="unit">(m)</span></label><input type="number" step="0.001" id="vDraft" value="10.0" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Lightship <span class="unit">(mt)</span></label><input type="number" id="vLS" value="6500" /></div>
+        <div class="field"><label>Summer DWT <span class="unit">(mt)</span></label><input type="number" id="vDWT" value="32000" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>LS VCG <span class="unit">(m)</span></label><input type="number" step="0.01" id="vLSVCG" value="9.0" /></div>
+        <div class="field"><label>LS LCG <span class="unit">(m fr AP)</span></label><input type="number" step="0.01" id="vLSLCG" value="82" /></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Hydrostatic Table <small>min 4 rows, booklet values</small></div>
+      <div class="help-tip" style="margin:0 0 10px 0;padding:8px 12px;font-size:10px">
+        Read directly from the hydrostatic table in your booklet. The optimizer interpolates KM, TPC, MCTC, LCB at the operating draft.
+      </div>
+      <table class="dt" id="hydroTable">
+        <thead><tr>
+          <th>Draft m</th><th class="num">Disp t</th><th class="num">KM m</th><th class="num">TPC</th><th class="num">MCTC</th><th class="num">LCB</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="btn ghost full" onclick="addHydro()" style="margin-top:8px;font-size:9px;padding:6px">+ Add row</button>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Bunkers, Stores, Constant</div>
+      <div class="field-row-3">
+        <div class="field"><label>HFO <span class="unit">(mt)</span></label><input type="number" id="vHFO" value="700" /></div>
+        <div class="field"><label>DO <span class="unit">(mt)</span></label><input type="number" id="vDO" value="90" /></div>
+        <div class="field"><label>FW <span class="unit">(mt)</span></label><input type="number" id="vFW" value="220" /></div>
+      </div>
+      <div class="field-row-3">
+        <div class="field"><label>Bunk VCG</label><input type="number" step="0.01" id="vBVCG" value="2.0" /></div>
+        <div class="field"><label>Bunk LCG</label><input type="number" step="0.1" id="vBLCG" value="28" /></div>
+        <div class="field"><label>FSM <span class="unit">mt·m</span></label><input type="number" id="vFSM" value="6800" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Constant <span class="unit">(mt)</span></label><input type="number" id="vConst" value="130" /></div>
+        <div class="field"><label>Const VCG/LCG</label><input type="text" id="vConstCG" value="11.0 / 80" /></div>
+      </div>
+    </div>
+
+    <div class="pane-head"><h2><b>02</b>CARGO HOLDS</h2></div>
+    <div class="help-tip">
+      Per hold: <b>volume, LCG, length, VCG full</b>, and <b>VHM curve</b> from booklet. The VHM curve is the only non-derivable data — read it from your <i>Grain Heeling Moment</i> tables (typically expressed as VHM vs ullage or VHM vs %fill).
+    </div>
+
+    <div class="group">
+      <div id="holdsBox"></div>
+      <button class="btn ghost full" onclick="addHold()" style="margin-top:6px">+ Add Hold</button>
+    </div>
+
+    <div class="pane-head"><h2><b>03</b>BALLAST TANKS</h2></div>
+    <div class="help-tip">
+      Solver automatically distributes ballast across these tanks to balance trim/stability/draft at both departure and arrival. Capacities and CGs from your booklet's <i>capacity plan</i>.
+    </div>
+    <div class="group">
+      <div id="ballastBox"></div>
+      <button class="btn ghost full" onclick="addBallast()" style="margin-top:6px;font-size:10px;padding:6px">+ Add Tank</button>
+    </div>
+
+    <!-- Hidden compat elements — driven by voyage bar -->
+    <select id="vCargoMode" style="display:none"><option value="MAX" selected>MAX</option><option value="TARGET">TARGET</option></select>
+    <input type="hidden" id="cSF" value="1.212" />
+    <input type="hidden" id="cRho" value="1.025" />
+    <select id="cGrain" style="display:none"><option data-sf="1.212" selected>Hard Winter Wheat</option></select>
+    <div id="gradesBox" style="display:none"></div>
+
+    <div class="pane-head"><h2><b>05</b>VOYAGE CONDITIONS</h2></div>
+    <div class="help-tip">
+      Plan is verified at <b>both</b> departure (full bunkers) and arrival (% bunkers remaining). Arrival is typically the stricter test for GM since low-VCG fuel has been consumed.
+    </div>
+    <div class="group">
+      <div class="field-row">
+        <div class="field">
+          <label>Arrival bunker remaining <span class="unit">%</span></label>
+          <input type="number" step="1" min="0" max="100" id="vArrPct" value="10" />
+        </div>
+        <div class="field">
+          <label>Target trim at arrival <span class="unit">(m)</span></label>
+          <input type="number" step="0.1" id="vArrTrim" value="0.0" />
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:18px 22px">
+      <button id="solveBtn" class="btn-bigsolve" onclick="solveStowage()">
+        ⚙ AUTO-SOLVE STOWAGE PLAN
+        <span class="iter" id="iterLabel">Cargo + ballast joint optimization · Dep &amp; Arr · IMO A 7.1</span>
+      </button>
+    </div>
+    <div class="btn-row" style="border-bottom:none">
+      <button class="btn ghost" onclick="exportPlan()" style="flex:1">⬇ EXPORT JSON</button>
+      <button class="btn ghost" onclick="printPlan()" style="flex:1">⎙ PRINT</button>
+    </div>
+  </div>
+
+  <!-- CENTER PANE -->
+  <div class="pane">
+    <div class="viz-wrap" id="vizWrap">
+
+      <div class="viz-head">
+        <div>
+          <h1 id="bigVesselName">M.V. HANDY EXAMPLE</h1>
+          <div class="sub">Auto-optimized stow plan · IMO Grain Code A 7.1 · <span id="bigGrain">—</span></div>
+        </div>
+        <div style="text-align:right">
+          <div class="sub" id="bigStatus" style="color:var(--accent-4)">⬤ COMPLIANT <span id="stalePill" class="stale-pill">◆ stale</span></div>
+          <div class="sub" id="ncbBadge" style="color:var(--accent-5)">NCB COMPLIANT</div>
+        </div>
+      </div>
+
+      <!-- Pareto comparison (only when Show 3-plan Pareto is on) -->
+      <div id="paretoStrip" style="display:none"></div>
+
+      <div class="verdict pass" id="verdict">
+        <div class="verdict-icon" id="verdictIcon">✓</div>
+        <div class="verdict-body">
+          <h2 id="verdictTitle">APPROVED FOR LOADING</h2>
+          <div class="verdict-sub" id="verdictSub">All IMO Grain Code A 7.1 criteria satisfied</div>
+        </div>
+        <div class="verdict-cargo">
+          <div class="num" id="verdictCargo">— mt</div>
+          <div class="unit" id="verdictUtilization">— % of DWT used</div>
+        </div>
+      </div>
+
+      <div class="kpi-strip" id="kpiStrip"></div>
+
+      <div class="ship-panel">
+        <div class="ship-panel-title">
+          <span>STOWAGE PLAN — SHIP PROFILE</span>
+          <span style="font-family:var(--mono);font-size:9px;color:var(--ink-dim)">⟵ AFT · FWD ⟶</span>
+        </div>
+        <svg id="shipSVG" viewBox="0 0 900 320" width="100%" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="chart">
+        <h3>Longitudinal Strength</h3>
+        <div class="sub">Shear force &amp; bending moment vs class permissible</div>
+        <svg id="strengthSVG" viewBox="0 0 900 260" width="100%" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="chart">
+        <h3>Intact Stability — Grain Code A 7.1</h3>
+        <div class="sub">GZ curve · grain heeling arm · residual area between curves</div>
+        <svg id="gzSVG" viewBox="0 0 900 280" width="100%" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="chart">
+        <h3>Per-Hold VHM Curves</h3>
+        <div class="sub">VHM vs fill — operating points marked</div>
+        <svg id="vhmSVG" viewBox="0 0 900 240" width="100%" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+    </div>
+    <div class="footer-note">Advisory · Verify against vessel's approved Grain Loading Booklet · Not a substitute for class loading computer</div>
+  </div>
+
+  </div>
+
+  <!-- (Approved Plan moved to bottom pane — see below) -->
+</div>
+
+<!-- BOTTOM PANE — APPROVED PLAN (full width, below the 2-col app) -->
+<div class="bottom-pane">
+  <div class="bottom-pane-head">
+    <h2><b>06</b>APPROVED PLAN — Detailed Results</h2>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:0.15em">
+      Departure <span id="depBadge" style="color:var(--accent-4);font-weight:700">✓</span>
+      &nbsp;·&nbsp;
+      Arrival <span id="arrBadge" style="color:var(--accent-4);font-weight:700">✓</span>
+    </div>
+  </div>
+  <div class="bottom-pane-grid">
+
+    <div class="bottom-card">
+      <h3>Compliance</h3>
+      <ul class="issues" id="issuesList"></ul>
+    </div>
+
+    <div class="bottom-card">
+      <h3>Departure vs Arrival</h3>
+      <table class="dt" id="condTable" style="margin-top:4px">
+        <thead><tr>
+          <th></th>
+          <th class="num" style="color:var(--accent-2)">DEP</th>
+          <th class="num" style="color:var(--accent-5)">ARR</th>
+          <th class="num" style="color:var(--ink-dim);font-size:8px">LIMIT</th>
+        </tr></thead>
+        <tbody id="condBody"></tbody>
+      </table>
+    </div>
+
+    <div class="bottom-card">
+      <h3>Cargo by Grade</h3>
+      <table class="dt" id="gradeTable">
+        <thead><tr><th>Grade</th><th>Type</th><th class="num">mt</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="bottom-card">
+      <h3>Cargo Allocation</h3>
+      <table class="dt" id="allocTable">
+        <thead><tr><th>Hold</th><th>Grade</th><th>State</th><th class="num">mt</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="bottom-card">
+      <h3>Ballast Plan (DEP)</h3>
+      <table class="dt" id="ballastTable">
+        <thead><tr><th>Tank</th><th class="num">%</th><th class="num">mt</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="res-row" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><span class="lab">Total ballast</span><span class="val" id="rBWtot">—</span></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STOWMASTER v3 — Handysize & Supramax · Auto Solver
+   ============================================================
+   Inputs: minimal vessel particulars from Grain Loading Booklet.
+   Output: maximum-cargo plan that satisfies:
+     - IMO Grain Code Part A 7.1
+       * λ₀ ≤ 12°  (heel due to assumed transverse grain shift)
+       * Residual area between GZ and heeling arm ≥ 0.075 m·rad
+       * GMₒ ≥ 0.30 m
+     - Cargo weight ≤ Summer DWT − consumables
+     - Mean draft ≤ Summer draft
+     - Trim within ±1.5 m
+     - SF and BM within rough class limits
+   Optimization: greedy with backtracking + slack-distribution sweep
+   ============================================================ */
+
+const $ = (id) => document.getElementById(id);
+function fmt(n, d = 2) {
+  if (n == null || isNaN(n)) return '—';
+  return Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+/* ---------- Vessel templates (handy & supra) ---------- */
+const TEMPLATES = {
+  HANDY: {
+    name: 'M.V. HANDY EXAMPLE', imo: '9123456', flag: 'PANAMA',
+    LBP: 170, beam: 27.2, depth: 14.5, draft: 10.0,
+    ls: 6500, dwt: 32000, lsvcg: 9.0, lslcg: 82,
+    hfo: 700, do: 90, fw: 220, bvcg: 2.0, blcg: 28, fsm: 6800,
+    constant: 130, constvcg: 11.0, constlcg: 80,
+    hydro: [
+      { draft: 5.0,  disp: 14000, KM: 13.10, TPC: 31.5, MCTC: 360, LCB: 86 },
+      { draft: 7.0,  disp: 22000, KM: 12.55, TPC: 36.0, MCTC: 450, LCB: 85.5 },
+      { draft: 8.5,  disp: 29000, KM: 12.30, TPC: 38.5, MCTC: 520, LCB: 85 },
+      { draft: 10.0, disp: 38500, KM: 12.20, TPC: 40.0, MCTC: 590, LCB: 84.5 },
+      { draft: 10.5, disp: 41000, KM: 12.18, TPC: 40.5, MCTC: 620, LCB: 84.3 }
+    ],
+    holds: [
+      { name:'H1', vol: 7800,  lcg: 142, len: 22, vcgFull: 7.8,  vhmCurve: [ [0,0],[0.1,2900],[0.25,4800],[0.4,5400],[0.5,5300],[0.6,5000],[0.75,4200],[0.9,3000],[0.95,2500],[1.0,1900] ], allowPF: true, gradeIdx: 0, splitGrades: false },
+      { name:'H2', vol: 10200, lcg: 112, len: 25, vcgFull: 8.0,  vhmCurve: [ [0,0],[0.1,3700],[0.25,6000],[0.4,6800],[0.5,6700],[0.6,6300],[0.75,5300],[0.9,3800],[0.95,3200],[1.0,2400] ], allowPF: true, gradeIdx: 0, splitGrades: false },
+      { name:'H3', vol: 10200, lcg: 82,  len: 25, vcgFull: 8.0,  vhmCurve: [ [0,0],[0.1,3700],[0.25,6000],[0.4,6800],[0.5,6700],[0.6,6300],[0.75,5300],[0.9,3800],[0.95,3200],[1.0,2400] ], allowPF: true, gradeIdx: 0, splitGrades: false },
+      { name:'H4', vol: 8300,  lcg: 55,  len: 22, vcgFull: 7.9,  vhmCurve: [ [0,0],[0.1,3100],[0.25,5000],[0.4,5700],[0.5,5600],[0.6,5300],[0.75,4400],[0.9,3200],[0.95,2700],[1.0,2000] ], allowPF: true, gradeIdx: 0, splitGrades: false },
+      { name:'H5', vol: 7100,  lcg: 30,  len: 20, vcgFull: 7.8,  vhmCurve: [ [0,0],[0.1,2700],[0.25,4400],[0.4,5000],[0.5,4900],[0.6,4600],[0.75,3900],[0.9,2800],[0.95,2300],[1.0,1700] ], allowPF: true, gradeIdx: 0, splitGrades: false }
+    ],
+    ballast: [
+      { name:'FP',  cap: 280,  vcg: 7.5,  lcg: 162, fsmMax: 850 },
+      { name:'APT', cap: 320,  vcg: 7.0,  lcg: 8,   fsmMax: 900 },
+      { name:'DB1', cap: 450,  vcg: 0.7,  lcg: 142, fsmMax: 1100 },
+      { name:'DB2', cap: 680,  vcg: 0.7,  lcg: 112, fsmMax: 1700 },
+      { name:'DB3', cap: 680,  vcg: 0.7,  lcg: 82,  fsmMax: 1700 },
+      { name:'DB4', cap: 520,  vcg: 0.7,  lcg: 55,  fsmMax: 1300 },
+      { name:'DB5', cap: 380,  vcg: 0.7,  lcg: 30,  fsmMax: 950 },
+      { name:'TS1', cap: 220,  vcg: 11.5, lcg: 142, fsmMax: 320 },
+      { name:'TS2', cap: 340,  vcg: 11.5, lcg: 112, fsmMax: 500 },
+      { name:'TS3', cap: 340,  vcg: 11.5, lcg: 82,  fsmMax: 500 },
+      { name:'TS4', cap: 260,  vcg: 11.5, lcg: 55,  fsmMax: 380 },
+      { name:'TS5', cap: 180,  vcg: 11.5, lcg: 30,  fsmMax: 260 }
+    ]
+  },
+  SUPRA: {
+    name: 'M.V. SUPRA EXAMPLE', imo: '9456789', flag: 'MARSHALL ISLANDS',
+    LBP: 190, beam: 32.26, depth: 17.5, draft: 12.8,
+    ls: 9500, dwt: 58000, lsvcg: 10.5, lslcg: 92,
+    hfo: 1200, do: 120, fw: 300, bvcg: 2.5, blcg: 32, fsm: 9500,
+    constant: 160, constvcg: 12.5, constlcg: 90,
+    hydro: [
+      { draft: 6.0,  disp: 24000, KM: 14.00, TPC: 48.0, MCTC: 650, LCB: 96 },
+      { draft: 9.0,  disp: 39500, KM: 13.20, TPC: 52.0, MCTC: 830, LCB: 95.5 },
+      { draft: 11.0, disp: 52500, KM: 13.05, TPC: 54.5, MCTC: 990, LCB: 95 },
+      { draft: 12.8, disp: 67500, KM: 13.00, TPC: 56.0, MCTC: 1130, LCB: 94.5 },
+      { draft: 13.2, disp: 71000, KM: 13.00, TPC: 56.5, MCTC: 1170, LCB: 94.5 }
+    ],
+    holds: [
+      { name:'H1', vol: 11500, lcg: 162, len: 26, vcgFull: 9.2,  vhmCurve: [ [0,0],[0.1,4200],[0.25,7000],[0.4,7900],[0.5,7800],[0.6,7300],[0.75,6200],[0.9,4400],[0.95,3700],[1.0,2800] ], allowPF: true, gradeIdx: 0, splitGrades: false },
+      { name:'H2', vol: 14000, lcg: 130, len: 28, vcgFull: 9.4,  vhmCurve: [ [0,0],[0.1,5100],[0.25,8400],[0.4,9500],[0.5,9400],[0.6,8800],[0.75,7500],[0.9,5300],[0.95,4500],[1.0,3400] ], allowPF: true, gradeIdx: 0, splitGrades: false },
+      { name:'H3', vol: 14500, lcg: 98,  len: 28, vcgFull: 9.5,  vhmCurve: [ [0,0],[0.1,5300],[0.25,8700],[0.4,9800],[0.5,9700],[0.6,9100],[0.75,7700],[0.9,5500],[0.95,4600],[1.0,3500] ], allowPF: true, gradeIdx: 0, splitGrades: false },
+      { name:'H4', vol: 14000, lcg: 65,  len: 28, vcgFull: 9.4,  vhmCurve: [ [0,0],[0.1,5100],[0.25,8400],[0.4,9500],[0.5,9400],[0.6,8800],[0.75,7500],[0.9,5300],[0.95,4500],[1.0,3400] ], allowPF: true, gradeIdx: 0, splitGrades: false },
+      { name:'H5', vol: 12500, lcg: 32,  len: 25, vcgFull: 9.3,  vhmCurve: [ [0,0],[0.1,4600],[0.25,7500],[0.4,8500],[0.5,8400],[0.6,7900],[0.75,6700],[0.9,4800],[0.95,4000],[1.0,3000] ], allowPF: true, gradeIdx: 0, splitGrades: false }
+    ],
+    ballast: [
+      { name:'FP',  cap: 420,  vcg: 8.5,  lcg: 182, fsmMax: 1200 },
+      { name:'APT', cap: 480,  vcg: 8.0,  lcg: 10,  fsmMax: 1300 },
+      { name:'DB1', cap: 680,  vcg: 0.85, lcg: 162, fsmMax: 1700 },
+      { name:'DB2', cap: 950,  vcg: 0.85, lcg: 130, fsmMax: 2400 },
+      { name:'DB3', cap: 980,  vcg: 0.85, lcg: 98,  fsmMax: 2450 },
+      { name:'DB4', cap: 950,  vcg: 0.85, lcg: 65,  fsmMax: 2400 },
+      { name:'DB5', cap: 750,  vcg: 0.85, lcg: 32,  fsmMax: 1900 },
+      { name:'TS1', cap: 340,  vcg: 13.5, lcg: 162, fsmMax: 500 },
+      { name:'TS2', cap: 480,  vcg: 13.5, lcg: 130, fsmMax: 720 },
+      { name:'TS3', cap: 490,  vcg: 13.5, lcg: 98,  fsmMax: 730 },
+      { name:'TS4', cap: 480,  vcg: 13.5, lcg: 65,  fsmMax: 720 },
+      { name:'TS5', cap: 380,  vcg: 13.5, lcg: 32,  fsmMax: 560 }
+    ]
+  }
+};
+
+let HYDRO = [];
+let HOLDS = [];
+let BALLAST = [];
+let GRADES = [
+  { name: 'Grade A', type: 'Hard Winter Wheat', sf: 1.212, color: '#ffb74d', target: 0 }
+];
+const GRADE_COLORS = ['#ffb74d', '#4ecdc4', '#b388ff', '#95e1a3', '#ff6b6b', '#d4a574'];
+let LAST_SOLUTION = null;
+
+/* ============================================================
+   INTERPOLATORS
+   ============================================================ */
+function interpHydro(disp) {
+  if (!HYDRO || HYDRO.length === 0) return null;
+  const sorted = [...HYDRO].sort((a, b) => a.disp - b.disp);
+  if (disp <= sorted[0].disp) return { ...sorted[0] };
+  if (disp >= sorted[sorted.length - 1].disp) return { ...sorted[sorted.length - 1] };
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const a = sorted[i], b = sorted[i + 1];
+    if (disp >= a.disp && disp <= b.disp) {
+      const t = (disp - a.disp) / (b.disp - a.disp);
+      return {
+        draft: a.draft + t * (b.draft - a.draft),
+        disp,
+        KM:   a.KM   + t * (b.KM   - a.KM),
+        TPC:  a.TPC  + t * (b.TPC  - a.TPC),
+        MCTC: a.MCTC + t * (b.MCTC - a.MCTC),
+        LCB:  a.LCB  + t * (b.LCB  - a.LCB)
+      };
+    }
+  }
+  return sorted[sorted.length - 1];
+}
+
+function interpVHM(curve, fillFrac) {
+  if (fillFrac <= 0) return 0;
+  // curve is array of [fillFrac, VHM] pairs
+  const sorted = [...curve].sort((a, b) => a[0] - b[0]);
+  if (fillFrac >= sorted[sorted.length - 1][0]) return sorted[sorted.length - 1][1];
+  for (let i = 0; i < sorted.length - 1; i++) {
+    if (fillFrac >= sorted[i][0] && fillFrac <= sorted[i + 1][0]) {
+      const t = (fillFrac - sorted[i][0]) / (sorted[i + 1][0] - sorted[i][0]);
+      return sorted[i][1] + t * (sorted[i + 1][1] - sorted[i][1]);
+    }
+  }
+  return 0;
+}
+
+/* ============================================================
+   RENDER INPUTS
+   ============================================================ */
+function renderHydroTable() {
+  const tbody = $('hydroTable').querySelector('tbody');
+  tbody.innerHTML = '';
+  HYDRO.forEach((h, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input style="width:50px" type="number" step="0.01" value="${h.draft}" oninput="HYDRO[${i}].draft=+this.value"></td>
+      <td class="num"><input style="width:55px" type="number" value="${h.disp}" oninput="HYDRO[${i}].disp=+this.value"></td>
+      <td class="num"><input style="width:48px" type="number" step="0.01" value="${h.KM}" oninput="HYDRO[${i}].KM=+this.value"></td>
+      <td class="num"><input style="width:45px" type="number" step="0.01" value="${h.TPC}" oninput="HYDRO[${i}].TPC=+this.value"></td>
+      <td class="num"><input style="width:45px" type="number" step="0.01" value="${h.MCTC}" oninput="HYDRO[${i}].MCTC=+this.value"></td>
+      <td class="num"><input style="width:45px" type="number" step="0.01" value="${h.LCB}" oninput="HYDRO[${i}].LCB=+this.value"></td>
+      <td><button class="rm-btn" onclick="HYDRO.splice(${i},1);renderHydroTable();">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function addHydro() {
+  const last = HYDRO[HYDRO.length - 1] || { draft: 5, disp: 10000, KM: 13, TPC: 30, MCTC: 350, LCB: 85 };
+  HYDRO.push({ draft: last.draft + 1.5, disp: last.disp + 7000, KM: last.KM - 0.1, TPC: last.TPC + 2, MCTC: last.MCTC + 80, LCB: last.LCB });
+  renderHydroTable();
+}
+
+function renderHolds() {
+  const box = $('holdsBox');
+  box.innerHTML = '';
+  HOLDS.forEach((h, i) => {
+    if (h.gradeIdx == null || h.gradeIdx >= GRADES.length) h.gradeIdx = 0;
+    if (h.gradeIdx2 == null) h.gradeIdx2 = Math.min(1, GRADES.length - 1);
+    if (h.splitGrades == null) h.splitGrades = false;
+    const gradeCol = GRADES[h.gradeIdx] ? (GRADES[h.gradeIdx].color || GRADE_COLORS[h.gradeIdx % GRADE_COLORS.length]) : '#ffb74d';
+    const div = document.createElement('div');
+    div.className = 'hold-card';
+    div.style.borderLeft = `3px solid ${gradeCol}`;
+    let vhmRowsHtml = '';
+    h.vhmCurve.forEach((pt, k) => {
+      vhmRowsHtml += `
+        <div class="vhm-pair-row">
+          <input type="number" step="0.01" value="${pt[0]}" oninput="HOLDS[${i}].vhmCurve[${k}][0]=+this.value" />
+          <input type="number" step="1" value="${pt[1]}" oninput="HOLDS[${i}].vhmCurve[${k}][1]=+this.value" />
+          <button class="rm-btn" onclick="HOLDS[${i}].vhmCurve.splice(${k},1);renderHolds();">✕</button>
+        </div>`;
+    });
+    let gradeOptsHtml = '';
+    GRADES.forEach((g, gi) => {
+      gradeOptsHtml += `<option value="${gi}" ${h.gradeIdx === gi ? 'selected' : ''}>${g.name}</option>`;
+    });
+    let gradeOpts2Html = '';
+    GRADES.forEach((g, gi) => {
+      gradeOpts2Html += `<option value="${gi}" ${h.gradeIdx2 === gi ? 'selected' : ''}>${g.name}</option>`;
+    });
+    div.innerHTML = `
+      <div class="hold-head">
+        <span class="hno">${h.name || ('H'+(i+1))}</span>
+        <button class="x-btn" onclick="HOLDS.splice(${i},1);renderHolds();">✕</button>
+      </div>
+      <div class="hold-grid">
+        <div><div class="mini-lab">Vol m³</div><input type="number" value="${h.vol}" oninput="HOLDS[${i}].vol=+this.value" /></div>
+        <div><div class="mini-lab">LCG m fr AP</div><input type="number" step="0.1" value="${h.lcg}" oninput="HOLDS[${i}].lcg=+this.value" /></div>
+        <div><div class="mini-lab">Length m</div><input type="number" step="0.1" value="${h.len}" oninput="HOLDS[${i}].len=+this.value" /></div>
+        <div><div class="mini-lab">VCG full m</div><input type="number" step="0.01" value="${h.vcgFull}" oninput="HOLDS[${i}].vcgFull=+this.value" /></div>
+        <div><div class="mini-lab">CL Division</div>
+          <select onchange="HOLDS[${i}].allowPF=this.value==='true'">
+            <option value="true" ${h.allowPF !== false ? 'selected' : ''}>Yes — can be slack</option>
+            <option value="false" ${h.allowPF === false ? 'selected' : ''}>No — full only</option>
+          </select>
+        </div>
+        <div><div class="mini-lab">Name</div><input type="text" value="${h.name || ''}" oninput="HOLDS[${i}].name=this.value" /></div>
+        <div><div class="mini-lab">Grade</div>
+          <select onchange="HOLDS[${i}].gradeIdx=+this.value;renderHolds();scheduleResolve()" style="border-left:3px solid ${gradeCol}">
+            ${gradeOptsHtml}
+          </select>
+        </div>
+        <div><div class="mini-lab">Split (2 grades)</div>
+          <select onchange="HOLDS[${i}].splitGrades=this.value==='true';renderHolds();scheduleResolve()" ${GRADES.length<2 ? 'disabled' : ''}>
+            <option value="false" ${!h.splitGrades ? 'selected' : ''}>No — single grade</option>
+            <option value="true" ${h.splitGrades && GRADES.length > 1 ? 'selected' : ''}>Yes — separation cloth</option>
+          </select>
+        </div>
+        ${h.splitGrades && GRADES.length > 1 ? `
+          <div><div class="mini-lab">2nd grade</div>
+            <select onchange="HOLDS[${i}].gradeIdx2=+this.value;renderHolds();scheduleResolve()">${gradeOpts2Html}</select>
+          </div>
+          <div><div class="mini-lab">Split % (grade 1)</div><input type="number" min="10" max="90" step="5" value="${h.splitRatio || 50}" oninput="HOLDS[${i}].splitRatio=+this.value;scheduleResolve()" /></div>
+        ` : ''}
+      </div>
+      <details style="margin-top:8px">
+        <summary>VHM curve · ${h.vhmCurve.length} points (fill, VHM m⁴)</summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;margin-bottom:4px;font-size:9px;color:var(--ink-dim);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.1em">
+          <div>FILL FRAC</div><div>VHM m⁴</div><div></div>
+        </div>
+        ${vhmRowsHtml}
+        <button class="rm-btn" onclick="HOLDS[${i}].vhmCurve.push([1,0]);renderHolds();" style="margin-top:4px">+ row</button>
+      </details>
+    `;
+    box.appendChild(div);
+  });
+}
+
+function addHold() {
+  HOLDS.push({
+    name: 'H' + (HOLDS.length + 1),
+    vol: 10000, lcg: 100, len: 25, vcgFull: 9.0, allowPF: true,
+    gradeIdx: 0, splitGrades: false,
+    vhmCurve: [[0,0],[0.1,3000],[0.25,5500],[0.5,6800],[0.75,5500],[0.9,3500],[1.0,2200]]
+  });
+  renderHolds();
+}
+
+/* ---------- Ballast tank UI ---------- */
+function renderBallast() {
+  const box = $('ballastBox');
+  if (!box) return;
+  box.innerHTML = '';
+  BALLAST.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'hold-card';
+    div.style.padding = '8px 10px';
+    div.style.marginBottom = '6px';
+    div.innerHTML = `
+      <div class="hold-head" style="margin-bottom:4px">
+        <span class="hno" style="font-size:13px;color:var(--accent-2)">${t.name}</span>
+        <button class="x-btn" onclick="BALLAST.splice(${i},1);renderBallast();scheduleResolve();">✕</button>
+      </div>
+      <div class="hold-grid" style="grid-template-columns:1fr 1fr 1fr 1fr;gap:4px">
+        <div><div class="mini-lab">Cap mt</div><input type="number" value="${t.cap}" oninput="BALLAST[${i}].cap=+this.value;scheduleResolve()" /></div>
+        <div><div class="mini-lab">VCG</div><input type="number" step="0.1" value="${t.vcg}" oninput="BALLAST[${i}].vcg=+this.value;scheduleResolve()" /></div>
+        <div><div class="mini-lab">LCG</div><input type="number" step="0.1" value="${t.lcg}" oninput="BALLAST[${i}].lcg=+this.value;scheduleResolve()" /></div>
+        <div><div class="mini-lab">Max FSM</div><input type="number" value="${t.fsmMax}" oninput="BALLAST[${i}].fsmMax=+this.value;scheduleResolve()" /></div>
+      </div>
+    `;
+    box.appendChild(div);
+  });
+}
+
+function addBallast() {
+  BALLAST.push({ name: 'T' + (BALLAST.length + 1), cap: 300, vcg: 1.0, lcg: 90, fsmMax: 800 });
+  renderBallast();
+  scheduleResolve();
+}
+
+/* ---------- Grades UI ---------- */
+function renderGrades() {
+  // Render the compact top-bar grade rows (primary UI)
+  const vbox = $('vyGradesList');
+  if (vbox) {
+    vbox.innerHTML = '';
+    GRADES.forEach((g, i) => {
+      if (!g.color) g.color = GRADE_COLORS[i % GRADE_COLORS.length];
+      if (g.moloo == null) g.moloo = 5;
+      if (g.tolType == null) g.tolType = 'MOLOO';
+      const tgt = g.target || 0;
+      const mol = g.moloo || 5;
+      const lo = computeGradeWindow(g).lo;
+      const hi = computeGradeWindow(g).hi;
+      const row = document.createElement('div');
+      row.className = 'vy-grade-row' + (i === 1 ? ' gb' : '');
+      row.style.borderLeftColor = g.color;
+      row.innerHTML = `
+        <div class="vy-field">
+          <label>Label</label>
+          <input value="${g.name}" oninput="GRADES[${i}].name=this.value;scheduleResolve()" />
+        </div>
+        <div class="vy-field">
+          <label>Commodity (SF)</label>
+          <select onchange="
+            const sel = this.selectedOptions[0];
+            GRADES[${i}].type = sel.text.split(' (')[0];
+            GRADES[${i}].sf = +sel.dataset.sf;
+            scheduleResolve();
+          ">
+            <option data-sf="1.212" ${g.type==='Hard Winter Wheat'?'selected':''}>Hard Winter Wheat (1.212)</option>
+            <option data-sf="1.254" ${g.type==='Soft Wheat'?'selected':''}>Soft Wheat (1.254)</option>
+            <option data-sf="1.324" ${g.type==='Corn'?'selected':''}>Corn (1.324)</option>
+            <option data-sf="1.482" ${g.type==='Barley'?'selected':''}>Barley (1.482)</option>
+            <option data-sf="1.380" ${g.type==='Soybean'?'selected':''}>Soybean (1.380)</option>
+            <option data-sf="1.310" ${g.type==='Rye'?'selected':''}>Rye (1.310)</option>
+            <option data-sf="1.900" ${g.type==='Oats'?'selected':''}>Oats (1.900)</option>
+            <option data-sf="1.270" ${g.type==='Rice'?'selected':''}>Rice (1.270)</option>
+            <option data-sf="1.286" ${g.type==='Sorghum'?'selected':''}>Sorghum (1.286)</option>
+            <option data-sf="1.300" ${g.type==='Custom'?'selected':''}>Custom</option>
+          </select>
+        </div>
+        <div class="vy-field">
+          <label>CP qty mt</label>
+          <input type="number" value="${tgt}" placeholder="0 = max" oninput="GRADES[${i}].target=+this.value;updateGradeWindow(${i});scheduleResolve()" />
+        </div>
+        <div class="vy-field">
+          <label>Tol % / Type</label>
+          <div style="display:flex;gap:3px">
+            <input type="number" step="0.5" value="${mol}" style="width:48%" oninput="GRADES[${i}].moloo=+this.value;updateGradeWindow(${i});scheduleResolve()" />
+            <select style="width:52%" onchange="GRADES[${i}].tolType=this.value;updateGradeWindow(${i});scheduleResolve()">
+              <option value="MOLOO" ${g.tolType==='MOLOO'?'selected':''}>MOLOO</option>
+              <option value="MOLCHOPT" ${g.tolType==='MOLCHOPT'?'selected':''}>MOLCHOPT</option>
+              <option value="MOO" ${g.tolType==='MOO'?'selected':''}>MOO</option>
+              <option value="MCO" ${g.tolType==='MCO'?'selected':''}>MCO</option>
+              <option value="LOO" ${g.tolType==='LOO'?'selected':''}>LOO</option>
+              <option value="LCO" ${g.tolType==='LCO'?'selected':''}>LCO</option>
+            </select>
+          </div>
+        </div>
+        <div class="vy-field">
+          <label>Window</label>
+          <div id="vyGradeWindow${i}" style="font-size:10px;color:${tgt>0?'var(--accent-4)':'var(--ink-dim)'};padding:5px 7px;background:var(--bg-elev);border:1px solid var(--line-warm);border-radius:2px;line-height:1.3;display:flex;justify-content:space-between;align-items:center">
+            <span>${tgt > 0 ? fmt(lo,0) + '–' + fmt(hi,0) + ' mt' : '(maximize)'}</span>
+            ${GRADES.length > 1 ? `<button class="rm-btn" style="margin-left:6px;padding:1px 5px" onclick="if(confirm('Remove ${g.name}?')){GRADES.splice(${i},1);HOLDS.forEach(h=>{if(h.gradeIdx>=GRADES.length)h.gradeIdx=0;if(h.gradeIdx2!=null && h.gradeIdx2>=GRADES.length)h.gradeIdx2=null});renderGrades();renderHolds();scheduleResolve();}">✕</button>` : ''}
+          </div>
+        </div>
+      `;
+      vbox.appendChild(row);
+    });
+  }
+  // Also populate hidden gradesBox for compat (no-op since it's display:none)
+  const box = $('gradesBox');
+  if (box) box.innerHTML = '';
+}
+
+/* Update only the window pill text for grade i — no DOM rebuild, no focus loss */
+function updateGradeWindow(i) {
+  const g = GRADES[i];
+  if (!g) return;
+  const pill = document.getElementById('vyGradeWindow' + i);
+  if (!pill) return;
+  const tgt = g.target || 0;
+  const w = computeGradeWindow(g);
+  const span = pill.querySelector('span');
+  if (span) {
+    span.textContent = tgt > 0 ? fmt(w.lo, 0) + '–' + fmt(w.hi, 0) + ' mt' : '(maximize)';
+  }
+  pill.style.color = tgt > 0 ? 'var(--accent-4)' : 'var(--ink-dim)';
+}
+
+/* Compute [lo, hi] window from grade tolerance settings */
+function computeGradeWindow(g) {
+  const tgt = +g.target || 0;
+  const tol = (+g.moloo || 0) / 100;
+  const type = g.tolType || 'MOLOO';
+  if (tgt <= 0) return { lo: 0, hi: Infinity };
+  switch (type) {
+    case 'MOLOO':
+    case 'MOLCHOPT':
+      return { lo: tgt * (1 - tol), hi: tgt * (1 + tol) };
+    case 'MOO':
+    case 'MCO':
+      return { lo: tgt, hi: tgt * (1 + tol) };
+    case 'LOO':
+    case 'LCO':
+      return { lo: tgt * (1 - tol), hi: tgt };
+    default:
+      return { lo: tgt * (1 - tol), hi: tgt * (1 + tol) };
+  }
+}
+
+/* Compute [lo, hi] window for total cargo from voyage bar */
+function computeTotalWindow() {
+  const modeEl = $('vCargoMode');
+  if (!modeEl || modeEl.value !== 'TARGET') return { lo: 0, hi: Infinity };
+  const tgt = +($('vTotalTarget') ? $('vTotalTarget').value : 30000);
+  const tol = +($('vTotalMoloo') ? $('vTotalMoloo').value : 5) / 100;
+  const type = $('vTotalTolType') ? $('vTotalTolType').value : 'MOLOO';
+  const fake = { target: tgt, moloo: tol * 100, tolType: type };
+  return computeGradeWindow(fake);
+}
+
+/* Update voyage bar derived displays — call after mode/target/tol changes */
+function updateVoyageDisplay() {
+  const modeEl = $('vCargoMode');
+  if (!modeEl) return;
+  const mode = modeEl.value;
+  // Show/hide TARGET params block
+  const tparams = $('vyTargetParams');
+  if (tparams) tparams.style.display = mode === 'TARGET' ? '' : 'none';
+  // Update window pill
+  if (mode === 'TARGET') {
+    const w = computeTotalWindow();
+    const pill = $('vTotalWindow');
+    if (pill) pill.textContent = fmt(w.lo, 0) + ' – ' + fmt(w.hi, 0) + ' mt';
+  }
+}
+
+/* ---------- Risk profile / aggression slider ---------- */
+function setAggression(val) {
+  const el = $('vAggression');
+  if (el) el.value = val;
+  // Update preset chip highlight
+  document.querySelectorAll('.agg-preset').forEach(b => {
+    if (+b.dataset.val === +val) {
+      b.classList.add('active');
+      b.style.background = 'var(--accent)';
+      b.style.color = '#1a1408';
+    } else {
+      b.classList.remove('active');
+      b.style.background = 'none';
+      b.style.color = 'var(--ink-mute)';
+    }
+  });
+  onAggressionChange();
+}
+
+function onAggressionChange() {
+  const el = $('vAggression');
+  const lbl = $('vAggressionLabel');
+  const help = $('vAggressionHelp');
+  if (!el) return;
+  const val = +el.value;
+  if (lbl) {
+    lbl.textContent = val + '%';
+    lbl.style.color = val < 95 ? 'var(--accent-4)'
+                    : val > 105 ? 'var(--accent-3)'
+                    : 'var(--accent)';
+  }
+  // Sync preset chips with slider value
+  document.querySelectorAll('.agg-preset').forEach(b => {
+    const v = +b.dataset.val;
+    if (v === val) {
+      b.classList.add('active');
+      b.style.background = 'var(--accent)';
+      b.style.color = '#1a1408';
+    } else {
+      b.classList.remove('active');
+      b.style.background = 'none';
+      b.style.color = 'var(--ink-mute)';
+    }
+  });
+  if (help) {
+    if (val < 95) {
+      help.innerHTML = `<b style="color:var(--accent-4)">${val}% — extra conservative.</b> Plans use ${val}% of class-envelope SF/BM. Surveyor-friendly, easy approval, but leaves cargo on the table. Useful for marginal weather windows or fresh-out-of-yard vessels.`;
+    } else if (val <= 102) {
+      help.innerHTML = `<b style="color:var(--accent)">${val}% NCB-passing baseline.</b> Uses the empirical class-envelope SF/BM. Plans here will pass NCB review and a standard loading-computer check. IMO Grain Code A.7.1 (GMo≥0.30, heel≤12°, area≥0.075) is always enforced as a hard floor regardless of slider.`;
+    } else {
+      help.innerHTML = `<b style="color:var(--accent-3)">${val}% — pushing the structural envelope.</b> Plans here exceed the conservative empirical SF/BM by ${val-100}%. Real class-design margins typically tolerate 5–10% over the booklet's permissible curve, but owner accepts this risk. <u>IMO Grain Code A.7.1 still enforced</u> — these plans remain NCB-stability-compliant but may exceed your loading-manual's stated SF/BM permissible.`;
+    }
+  }
+  scheduleResolve();
+}
+
+function addGrade() {
+  const idx = GRADES.length;
+  GRADES.push({
+    name: 'Grade ' + String.fromCharCode(65 + idx),
+    type: 'Corn',
+    sf: 1.324,
+    color: GRADE_COLORS[idx % GRADE_COLORS.length],
+    target: 0,
+    moloo: 5
+  });
+  renderGrades();
+  renderHolds();
+}
+
+/* ---------- Cargo Mode panel (Maximize vs Target) ---------- */
+/* ---------- Backwards-compat stub — voyage bar is now the primary UI ---------- */
+function renderCargoModePanel() { updateVoyageDisplay(); }
+
+/* ---------- Quick-fill ---------- */
+function quickFill() {
+  const active = document.querySelector('.vessel-pick button.active');
+  const cls = active ? active.dataset.class : 'HANDY';
+  if (!confirm(`Auto-fill from ${cls} class defaults?\n\nThis will overwrite all current inputs.`)) return;
+  loadTemplate(cls);
+  scheduleResolve();
+}
+
+/* ============================================================
+   LOAD TEMPLATE
+   ============================================================ */
+function loadTemplate(key) {
+  const t = TEMPLATES[key];
+  if (!t) return;
+  $('vName').value = t.name;
+  $('vIMO').value = t.imo;
+  $('vLBP').value = t.LBP;
+  $('vBeam').value = t.beam;
+  $('vDepth').value = t.depth;
+  $('vDraft').value = t.draft;
+  $('vLS').value = t.ls;
+  $('vDWT').value = t.dwt;
+  $('vLSVCG').value = t.lsvcg;
+  $('vLSLCG').value = t.lslcg;
+  $('vHFO').value = t.hfo;
+  $('vDO').value = t.do;
+  $('vFW').value = t.fw;
+  $('vBVCG').value = t.bvcg;
+  $('vBLCG').value = t.blcg;
+  $('vFSM').value = t.fsm;
+  $('vConst').value = t.constant;
+  $('vConstCG').value = `${t.constvcg} / ${t.constlcg}`;
+  HYDRO = JSON.parse(JSON.stringify(t.hydro));
+  HOLDS = JSON.parse(JSON.stringify(t.holds));
+  HOLDS.forEach(h => { if (h.gradeIdx == null) h.gradeIdx = 0; if (h.splitGrades == null) h.splitGrades = false; });
+  BALLAST = JSON.parse(JSON.stringify(t.ballast || []));
+  // Reset grades to default single grain
+  GRADES = [
+    { name: 'Grade A', type: 'Hard Winter Wheat', sf: 1.212, color: GRADE_COLORS[0], target: 0, moloo: 5, tolType: 'MOLOO' }
+  ];
+  // Reset port defaults to match vessel — load port = freshwater max draft (slightly under summer);
+  // discharge port = sea water at summer draft
+  const plD = $('vPLDraft'); if (plD) plD.value = t.draft.toFixed(2);
+  const pdD = $('vPDDraft'); if (pdD) pdD.value = t.draft.toFixed(2);
+  const plDens = $('vPLDensity'); if (plDens && (+plDens.value <= 0 || isNaN(+plDens.value))) plDens.value = '1.025';
+  const pdDens = $('vPDDensity'); if (pdDens && (+pdDens.value <= 0 || isNaN(+pdDens.value))) pdDens.value = '1.025';
+  renderHydroTable();
+  renderHolds();
+  renderBallast();
+  renderGrades();
+  updateVoyageDisplay();
+}
+
+document.querySelectorAll('.vessel-pick button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.vessel-pick button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    loadTemplate(b.dataset.class);
+  };
+});
+
+/* Voyage mode toggle (top bar): Maximize vs Target Qty */
+document.querySelectorAll('#vyModeToggle button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#vyModeToggle button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    const modeEl = $('vCargoMode');
+    if (modeEl) modeEl.value = b.dataset.mode;
+    updateVoyageDisplay();
+    scheduleResolve();
+  };
+});
+
+$('cGrain').addEventListener('change', (e) => {
+  const sf = e.target.selectedOptions[0].dataset.sf;
+  $('cSF').value = sf;
+});
+
+/* ============================================================
+   STATE COMPUTATION
+   ----------
+   Given an allocation [{ holdIdx, volUsed, state }],
+   compute the full intact stability + structural state.
+   ============================================================ */
+function computeState(alloc, ballastFracs, bunkerFactor) {
+  if (!Array.isArray(ballastFracs)) ballastFracs = BALLAST.map(() => 0);
+  if (bunkerFactor == null) bunkerFactor = 1.0;
+
+  const LBP = +$('vLBP').value;
+  const beam = +$('vBeam').value;
+  const summerDraft = +$('vDraft').value;
+  const LS = +$('vLS').value;
+  const lsVCG = +$('vLSVCG').value;
+  const lsLCG = +$('vLSLCG').value;
+  const HFO = (+$('vHFO').value) * bunkerFactor;
+  const DO = (+$('vDO').value) * bunkerFactor;
+  const FW = (+$('vFW').value) * bunkerFactor;
+  const bVCG = +$('vBVCG').value;
+  const bLCG = +$('vBLCG').value;
+  const FSMraw = +$('vFSM').value;
+  // Bunker tank FSM — physically zero when all tanks are full or all empty;
+  // peaks when tanks are partially filled. The bunkerFactor here is the
+  // fraction of bunker quantity remaining (1.0 at DEP, ~0.1 at ARR).
+  // We model the worst-case envelope: parabolic 4·bf·(1−bf), peaks at bf=0.5.
+  // Real ship has individual tanks at various levels; this envelopes the maximum
+  // free-surface effect across all valid drainage sequences.
+  const fsmFactor = 4 * bunkerFactor * (1 - bunkerFactor);
+  const FSM_bunkers = FSMraw * fsmFactor;
+  const CON = +$('vConst').value;
+  const [conVCG, conLCG] = ($('vConstCG').value || '11 / 80').split('/').map(s => +s.trim());
+
+  let cargoWt = 0, cargoVerMom = 0, cargoLonMom = 0, totalVHM = 0;
+  const holdData = [];
+  const gradeWts = new Array(GRADES.length).fill(0);
+
+  alloc.forEach(a => {
+    const h = HOLDS[a.holdIdx];
+    if (!h) return;
+    if (a.volUsed <= 0) {
+      holdData.push({ ...h, idx: a.holdIdx, state: 'EMPTY', wt: 0, volUsed: 0, vhm: 0, fillFrac: 0, vcg: 0 });
+      return;
+    }
+    const fillFrac = Math.min(1, a.volUsed / h.vol);
+    const isFull = fillFrac >= 0.98;
+    // Per-hold effective SF — for split-grade, weighted average
+    let effSF;
+    if (h.splitGrades && GRADES.length > 1 && h.gradeIdx2 != null) {
+      const r = (h.splitRatio != null ? h.splitRatio : 50) / 100;
+      const sf1 = GRADES[h.gradeIdx] ? GRADES[h.gradeIdx].sf : 1.3;
+      const sf2 = GRADES[h.gradeIdx2] ? GRADES[h.gradeIdx2].sf : 1.3;
+      effSF = sf1 * r + sf2 * (1 - r);
+    } else {
+      effSF = GRADES[h.gradeIdx] ? GRADES[h.gradeIdx].sf : 1.3;
+    }
+    const wt = a.volUsed / effSF;
+    const vcg = isFull ? h.vcgFull : h.vcgFull * Math.pow(fillFrac, 0.65);
+    cargoWt += wt;
+    cargoVerMom += wt * vcg;
+    cargoLonMom += wt * h.lcg;
+    let baseVHM = interpVHM(h.vhmCurve, fillFrac);
+    if (h.splitGrades) baseVHM *= 1.10;  // separation cloth not perfectly tight
+    const corr = isFull ? 1.06 : 1.12;
+    const correctedVHM = baseVHM * corr;
+    totalVHM += correctedVHM;
+    // Track per-grade
+    if (h.splitGrades && GRADES.length > 1 && h.gradeIdx2 != null) {
+      const r = (h.splitRatio != null ? h.splitRatio : 50) / 100;
+      if (gradeWts[h.gradeIdx] != null) gradeWts[h.gradeIdx] += wt * r;
+      if (gradeWts[h.gradeIdx2] != null) gradeWts[h.gradeIdx2] += wt * (1 - r);
+    } else {
+      if (gradeWts[h.gradeIdx] != null) gradeWts[h.gradeIdx] += wt;
+    }
+    holdData.push({
+      ...h, idx: a.holdIdx,
+      state: isFull ? 'FULL' : 'PF',
+      wt, volUsed: a.volUsed, vhm: correctedVHM, baseVHM,
+      vcg, fillFrac, effSF
+    });
+  });
+
+  // Ballast contribution
+  let ballastWt = 0, ballastVerMom = 0, ballastLonMom = 0, ballastFSM = 0;
+  const ballastData = [];
+  BALLAST.forEach((t, i) => {
+    const frac = Math.max(0, Math.min(1, ballastFracs[i] || 0));
+    const wt = t.cap * frac;
+    ballastWt += wt;
+    ballastVerMom += wt * t.vcg;
+    ballastLonMom += wt * t.lcg;
+    // FSM: bell-shape, peak at 50% fill, zero at empty/full
+    let fsm = 0;
+    if (frac > 0.02 && frac < 0.98) {
+      fsm = t.fsmMax * 4 * frac * (1 - frac);
+    }
+    ballastFSM += fsm;
+    ballastData.push({ ...t, idx: i, wt, frac, fsm });
+  });
+
+  const liquidWt = HFO + DO + FW;
+  const disp = LS + cargoWt + liquidWt + CON + ballastWt;
+  const hydro = interpHydro(disp) || { KM: 13, TPC: 40, MCTC: 600, LCB: LBP/2, draft: 10 };
+
+  const totalVerMom = LS * lsVCG + cargoVerMom + liquidWt * bVCG + CON * conVCG + ballastVerMom;
+  const KG = totalVerMom / disp;
+  const totalFSM = FSM_bunkers + ballastFSM;
+  const FSC = totalFSM / disp;
+  const KGv = KG + FSC;
+  const KM = hydro.KM;
+  const GMo = KM - KGv;
+
+  const totalLonMom = LS * lsLCG + cargoLonMom + liquidWt * bLCG + CON * (conLCG || 90) + ballastLonMom;
+  const LCG = totalLonMom / disp;
+  const trimMom = disp * (LCG - hydro.LCB);
+  const trim = trimMom / (hydro.MCTC * 100);
+
+  // Heeling arm at upright — VHM / disp (modern IMO formulation)
+  const harm0 = totalVHM / disp;
+  const heelDeg = Math.atan(harm0 / Math.max(0.01, GMo)) * (180 / Math.PI);
+
+  let area = 0, crossover = 40;
+  const harm = (t) => harm0 * (1 - 0.2 * (t / 40));
+  const gz = (t) => {
+    const tr = t * Math.PI / 180;
+    return GMo * Math.sin(tr) + 0.3 * Math.sin(tr) * Math.cos(tr);
+  };
+  for (let t = heelDeg + 1; t <= 40; t += 0.5) {
+    if (gz(t) < harm(t)) { crossover = t; break; }
+  }
+  const endA = Math.min(40, crossover);
+  for (let t = heelDeg; t < endA; t += 0.5) {
+    const r1 = Math.max(0, gz(t) - harm(t));
+    const r2 = Math.max(0, gz(t + 0.5) - harm(t + 0.5));
+    area += ((r1 + r2) / 2) * (0.5 * Math.PI / 180);
+  }
+
+  // SF & BM along hull
+  const NS = 60;
+  const dx = LBP / NS;
+  const stations = [];
+  for (let i = 0; i <= NS; i++) stations.push({ x: (i / NS) * LBP, wt: 0, buoy: 0 });
+
+  for (let i = 0; i <= NS; i++) {
+    const x = stations[i].x;
+    stations[i].wt += Math.exp(-Math.pow((x - lsLCG) / (LBP * 0.32), 2));
+  }
+  let lsSumF = stations.reduce((s, st) => s + st.wt, 0);
+  stations.forEach(s => s.wt *= LS / lsSumF);
+
+  let bunkSumF = 0;
+  for (let i = 0; i <= NS; i++) {
+    const x = stations[i].x;
+    const f = Math.exp(-Math.pow((x - bLCG) / 18, 2));
+    stations[i].bunkF = f; bunkSumF += f;
+  }
+  stations.forEach(s => s.wt += (liquidWt + CON) * (s.bunkF / bunkSumF));
+
+  holdData.forEach(h => {
+    if (h.wt <= 0) return;
+    const hl = h.len || 25;
+    let count = 0;
+    stations.forEach(s => { if (s.x >= h.lcg - hl/2 && s.x <= h.lcg + hl/2) count++; });
+    if (count > 0) {
+      stations.forEach(s => {
+        if (s.x >= h.lcg - hl/2 && s.x <= h.lcg + hl/2) s.wt += h.wt / count;
+      });
+    }
+  });
+
+  // Ballast — narrow gaussian around tank LCG
+  ballastData.forEach(b => {
+    if (b.wt <= 0) return;
+    let sumF = 0;
+    for (let i = 0; i <= NS; i++) sumF += Math.exp(-Math.pow((stations[i].x - b.lcg) / 8, 2));
+    for (let i = 0; i <= NS; i++) {
+      stations[i].wt += b.wt * Math.exp(-Math.pow((stations[i].x - b.lcg) / 8, 2)) / sumF;
+    }
+  });
+
+  const pStart = LBP * 0.18, pEnd = LBP * 0.85;
+  let buoyTotal = 0;
+  for (let i = 0; i <= NS; i++) {
+    const x = stations[i].x;
+    let f;
+    if (x < pStart) f = x / pStart;
+    else if (x > pEnd) f = (LBP - x) / (LBP - pEnd);
+    else f = 1.0;
+    stations[i].buoy = Math.max(0, f);
+    buoyTotal += stations[i].buoy;
+  }
+  let bC = 0;
+  stations.forEach(s => bC += s.x * s.buoy);
+  bC /= buoyTotal;
+  let Ixx = 0, Ix = 0;
+  stations.forEach(s => { Ixx += s.x * s.x; Ix += s.x; });
+  const M2 = Ixx - (LBP/2) * Ix;
+  const k = ((hydro.LCB - bC) * buoyTotal) / M2;
+  for (let i = 0; i <= NS; i++) {
+    stations[i].buoy += k * (stations[i].x - LBP/2);
+    if (stations[i].buoy < 0) stations[i].buoy = 0;
+  }
+  let buoySum = stations.reduce((s, st) => s + st.buoy, 0);
+  stations.forEach(s => s.buoy *= disp / buoySum);
+
+  const SFarr = [0];
+  for (let i = 0; i < NS; i++) SFarr.push(SFarr[i] + (stations[i].wt - stations[i].buoy));
+  const BMarr = [0];
+  for (let i = 0; i < NS; i++) BMarr.push(BMarr[i] + SFarr[i] * dx);
+
+  // Advisory permissible limits — anchored to real loading-manual data points.
+  // Sample data point (real Handysize-class bulker loading manual):
+  //   permissible Msw midship sagging ≈ ±325,000 kN·m ≈ ±33,150 mt·m
+  //   permissible SF midship ≈ ±31,000 kN ≈ ±3,160 mt (≈ 0.06 × disp at ~50k mt)
+  // The empirical envelope (single midship value):
+  //   SF_limit_mt  ≈ 0.060 × disp × aggression
+  //   BM_limit_mtm ≈ 0.033 × disp × LBP / 6 × aggression
+  // Aggression factor: user-tunable 0.80-1.10 via Risk Profile slider.
+  //   < 1.0 = conservative (more headroom); = 1.0 = NCB-passing baseline;
+  //   > 1.0 = push past booklet (real class margin ~5-10% typically tolerated)
+  // Real class limits vary by section/direction; approved booklet always takes precedence.
+  // The aggression can be overridden via global __aggression (set by solver for Pareto runs).
+  let aggression;
+  if (typeof window !== 'undefined' && window.__aggressionOverride != null) {
+    aggression = window.__aggressionOverride;
+  } else {
+    const aggEl = (typeof document !== 'undefined') ? document.getElementById('vAggression') : null;
+    aggression = aggEl ? (+aggEl.value / 100) : 1.0;
+  }
+  const SF_limit = 0.060 * disp * aggression;
+  const BM_limit = 0.033 * disp * LBP / 6 * aggression;
+  let maxSF = 0, maxBM = 0, maxSFloc = 0, maxBMloc = 0;
+  for (let i = 0; i < SFarr.length; i++) {
+    if (Math.abs(SFarr[i]) > Math.abs(maxSF)) { maxSF = SFarr[i]; maxSFloc = stations[i].x; }
+    if (Math.abs(BMarr[i]) > Math.abs(maxBM)) { maxBM = BMarr[i]; maxBMloc = stations[i].x; }
+  }
+
+  return {
+    disp, cargoWt, KG, KGv, FSC, GMo, KM, totalVHM, heelDeg, area, harm0,
+    holdData, ballastData, ballastWt, gradeWts,
+    mean: hydro.draft, trim, LCG, LCB: hydro.LCB, MCTC: hydro.MCTC, TPC: hydro.TPC,
+    SFarr, BMarr, stations, dx, maxSF, maxBM,
+    sfPct: Math.abs(maxSF) / SF_limit * 100,
+    bmPct: Math.abs(maxBM) / BM_limit * 100,
+    maxSFloc, maxBMloc, SF_limit, BM_limit,
+    LBP, beam, summerDraft, bunkerFactor
+  };
+}
+
+/* ============================================================
+   SCORING — per-condition (dep or arr)
+   ============================================================ */
+function scoreCondition(state, isArr) {
+  const reasons = [];
+  let valid = true;
+  const summerDraft = +$('vDraft').value;
+  // Port-restricted draft limit (set by solver before scoring); fallback to summer draft
+  const draftLim = isArr
+    ? (typeof window !== 'undefined' && window.__effDraftArr ? window.__effDraftArr : summerDraft)
+    : (typeof window !== 'undefined' && window.__effDraftDep ? window.__effDraftDep : summerDraft);
+  // Port-restricted trim limit
+  const trimLim = isArr
+    ? (typeof window !== 'undefined' && window.__dischTrimLim ? window.__dischTrimLim : 2.0)
+    : (typeof window !== 'undefined' && window.__loadTrimLim ? window.__loadTrimLim : 1.5);
+  const labelPrefix = isArr ? 'ARR' : 'DEP';
+
+  if (state.GMo < 0.30) { valid = false; reasons.push(`${labelPrefix}: GMo ${state.GMo.toFixed(2)}<0.30`); }
+  if (state.heelDeg > 12) { valid = false; reasons.push(`${labelPrefix}: heel ${state.heelDeg.toFixed(1)}°>12°`); }
+  if (state.area < 0.075) { valid = false; reasons.push(`${labelPrefix}: area ${state.area.toFixed(4)}<0.075`); }
+  if (state.mean > draftLim + 0.01) { valid = false; reasons.push(`${labelPrefix}: draft ${state.mean.toFixed(2)}>${draftLim.toFixed(2)} (port lim)`); }
+  if (state.sfPct > 100) { valid = false; reasons.push(`${labelPrefix}: SF ${state.sfPct.toFixed(0)}%`); }
+  if (state.bmPct > 100) { valid = false; reasons.push(`${labelPrefix}: BM ${state.bmPct.toFixed(0)}%`); }
+  if (Math.abs(state.trim) > trimLim) { valid = false; reasons.push(`${labelPrefix}: trim ${state.trim.toFixed(2)}m > ${trimLim}m (port lim)`); }
+
+  // Soft penalty for "near-edge" valid solutions
+  const trimPen = Math.pow(Math.max(0, Math.abs(state.trim) - 0.15), 2) * 200;
+  const heelPen = Math.max(0, state.heelDeg - 4) * 50;
+  // Soft penalty above 80%, MUCH stronger penalty above 100% to make the solver
+  // actually drop cargo when SF/BM violate class limits
+  const sfPen = Math.pow(Math.max(0, state.sfPct - 80), 1.5) * 5
+              + Math.max(0, state.sfPct - 100) * 2000;
+  const bmPen = Math.pow(Math.max(0, state.bmPct - 80), 1.5) * 5
+              + Math.max(0, state.bmPct - 100) * 2000;
+  const draftPen = Math.max(0, state.mean - draftLim) * 5000;
+  const gmPen = Math.max(0, 0.30 - state.GMo) * 5000;
+  const areaPen = Math.max(0, 0.075 - state.area) * 5000;
+  const penalty = trimPen + heelPen + sfPen + bmPen + draftPen + gmPen + areaPen;
+
+  return { valid, reasons, penalty };
+}
+
+/* score() returns combined dep+arr result */
+function score(stateDep, stateArr) {
+  const dep = scoreCondition(stateDep, false);
+  const arr = scoreCondition(stateArr, true);
+  const reasons = dep.reasons.concat(arr.reasons);
+  let valid = dep.valid && arr.valid;
+  const cargoTerm = stateDep.cargoWt;
+
+  // Grade-target tolerance window — HARD constraint when target>0
+  let gradePen = 0;
+  GRADES.forEach((g, gi) => {
+    if (g.target > 0) {
+      const actual = stateDep.gradeWts[gi] || 0;
+      const w = computeGradeWindow(g);
+      const tolLabel = g.tolType || 'MOLOO';
+      if (actual < w.lo) {
+        valid = false;
+        reasons.push(`${g.name}: ${fmt(actual,0)} < ${fmt(w.lo,0)} mt (${tolLabel} floor)`);
+        gradePen += (w.lo - actual) * 3.0;
+      } else if (actual > w.hi) {
+        valid = false;
+        reasons.push(`${g.name}: ${fmt(actual,0)} > ${fmt(w.hi,0)} mt (${tolLabel} ceiling)`);
+        gradePen += (actual - w.hi) * 3.0;
+      } else {
+        // In window: tiny soft incentive to stay close to target center
+        gradePen += Math.abs(actual - g.target) * 0.1;
+      }
+    }
+  });
+
+  // Total-cargo TARGET mode — also a hard constraint
+  const modeEl = (typeof document !== 'undefined') ? document.getElementById('vCargoMode') : null;
+  const mode = modeEl ? modeEl.value : 'MAX';
+  if (mode === 'TARGET') {
+    const w = computeTotalWindow();
+    const tolLabel = (document.getElementById('vTotalTolType') ? document.getElementById('vTotalTolType').value : 'MOLOO');
+    if (cargoTerm < w.lo) {
+      valid = false;
+      reasons.push(`Total: ${fmt(cargoTerm,0)} < ${fmt(w.lo,0)} mt (CP ${tolLabel} floor)`);
+      gradePen += (w.lo - cargoTerm) * 3.0;
+    } else if (cargoTerm > w.hi) {
+      valid = false;
+      reasons.push(`Total: ${fmt(cargoTerm,0)} > ${fmt(w.hi,0)} mt (CP ${tolLabel} ceiling)`);
+      gradePen += (cargoTerm - w.hi) * 3.0;
+    }
+  }
+
+  const validBonus = valid ? 1e7 : 0;
+  const penalty = Math.max(dep.penalty, arr.penalty);
+  // Tiny penalty for excess ballast — encourages minimal BW (more cargo capacity)
+  const ballastPen = stateDep.ballastWt * 0.5;
+  const finalScore = cargoTerm + validBonus - penalty - gradePen - ballastPen;
+  return {
+    valid, depValid: dep.valid, arrValid: arr.valid,
+    cargo: cargoTerm, score: finalScore, reasons,
+    stateDep, stateArr,
+    state: stateDep  // legacy access
+  };
+}
+
+/* ============================================================
+   BALLAST OPTIMIZER
+   ============================================================ */
+function optimizeBallast(alloc, arrPct) {
+  const n = BALLAST.length;
+  if (n === 0) {
+    const sDep = computeState(alloc, [], 1.0);
+    const sArr = computeState(alloc, [], arrPct);
+    return { fracs: [], result: score(sDep, sArr) };
+  }
+
+  function evalAt(b) {
+    const sDep = computeState(alloc, b, 1.0);
+    const sArr = computeState(alloc, b, arrPct);
+    return score(sDep, sArr);
+  }
+
+  let best = { fracs: new Array(n).fill(0), result: evalAt(new Array(n).fill(0)) };
+
+  // Multiple random restarts
+  for (let restart = 0; restart < 3; restart++) {
+    let cur = new Array(n).fill(0);
+    if (restart > 0) {
+      for (let i = 0; i < n; i++) cur[i] = Math.random() * 0.6;
+    }
+    let curScore = evalAt(cur);
+
+    // Hill climb
+    for (let iter = 0; iter < 15; iter++) {
+      let improved = false;
+      for (let i = 0; i < n; i++) {
+        for (const delta of [0.1, -0.1, 0.25, -0.25]) {
+          const newVal = Math.max(0, Math.min(1, cur[i] + delta));
+          if (Math.abs(newVal - cur[i]) < 0.001) continue;
+          const newCur = cur.slice();
+          newCur[i] = newVal;
+          const newScore = evalAt(newCur);
+          if (newScore.score > curScore.score + 1) {
+            cur = newCur;
+            curScore = newScore;
+            improved = true;
+            break;
+          }
+        }
+        if (improved) break;
+      }
+      if (!improved) break;
+    }
+
+    if (curScore.score > best.result.score) {
+      best = { fracs: cur, result: curScore };
+    }
+  }
+  return best;
+}
+
+/* ============================================================
+   MAIN SOLVER — v5
+   Strategy:
+     1. Determine cargo target window (MAX mode = [0, cargoCap], TARGET mode = [tgt*(1-mol), tgt*(1+mol)])
+     2. For each grade-to-hold assignment (auto-explored if multi-grade):
+        a. Generate ALL viable slack patterns (single-slack with fine fill sweep, two-slack with independent fills)
+        b. Each pattern evaluated with zero ballast (cheap)
+     3. Sort all candidates: prefer valid; among valid, prefer higher cargo (closer to upper window).
+     4. For top-K candidates: full ballast hill-climb
+     5. Return best validated solution
+   ============================================================ */
+/* Apply a gradeMap to HOLDS (mutates HOLDS so computeState reads correctly).
+   Top-level so both solveStowage and the Pareto helpers can use it. */
+function applyGradeMap(gradeMap) {
+  if (!gradeMap) return;
+  HOLDS.forEach((h, i) => {
+    const m = gradeMap[i];
+    if (!m) return;
+    h.gradeIdx = m.primary;
+    h.gradeIdx2 = m.secondary;
+    h.splitGrades = !!m.split;
+    h.splitRatio = m.ratio || 50;
+  });
+}
+
+function solveStowage() {
+  $('solveBtn').disabled = true;
+  if (typeof clearStaleFlag === 'function') clearStaleFlag();
+  $('iterLabel').textContent = 'Solving — exploring allocation × ballast space…';
+
+  setTimeout(() => {
+    if (GRADES.length === 0) {
+      GRADES.push({ name: 'Grade A', type: 'Hard Winter Wheat', sf: 1.212, color: GRADE_COLORS[0], target: 0, moloo: 5 });
+      renderGrades();
+    }
+    const arrPct = (+$('vArrPct').value) / 100;
+    const mode = $('vCargoMode') ? $('vCargoMode').value : 'MAX';
+
+    /* Determine cargo target window */
+    const DWT = +$('vDWT').value;
+    const consumables = (+$('vHFO').value) + (+$('vDO').value) + (+$('vFW').value) + (+$('vConst').value);
+    const physicalMax = DWT - consumables;
+
+    /* Port-restriction effective draft limits — applied as max(summer, port × density adjustment) */
+    const summerDraft = +$('vDraft').value;
+    function portEffDraft(maxDraft, density) {
+      if (!maxDraft || maxDraft <= 0) return summerDraft;
+      // Density correction (FWA-style): if port density < 1.025, vessel sinks more for same disp.
+      // The max allowable draft in the port physically already accounts for water in the port.
+      // We pass through maxDraft as the cap.
+      return Math.min(summerDraft, maxDraft);
+    }
+    const loadDraft = +($('vPLDraft') ? $('vPLDraft').value : summerDraft) || summerDraft;
+    const dischDraft = +($('vPDDraft') ? $('vPDDraft').value : summerDraft) || summerDraft;
+    const loadDensity = +($('vPLDensity') ? $('vPLDensity').value : 1.025) || 1.025;
+    const dischDensity = +($('vPDDensity') ? $('vPDDensity').value : 1.025) || 1.025;
+    const depDraftLim = portEffDraft(loadDraft, loadDensity);
+    const arrDraftLim = portEffDraft(dischDraft, dischDensity);
+    // Store globals so scoreCondition can read them (instead of summer draft only)
+    window.__effDraftDep = depDraftLim;
+    window.__effDraftArr = arrDraftLim;
+    window.__loadDensity = loadDensity;
+    window.__dischDensity = dischDensity;
+    // Port trim limits
+    const loadTrim = +($('vPLTrim') ? $('vPLTrim').value : 1.5) || 1.5;
+    const dischTrim = +($('vPDTrim') ? $('vPDTrim').value : 2.0) || 2.0;
+    window.__loadTrimLim = loadTrim;
+    window.__dischTrimLim = dischTrim;
+
+    let targetLo, targetHi;
+    if (mode === 'TARGET') {
+      const w = computeTotalWindow();
+      targetLo = w.lo;
+      targetHi = Math.min(w.hi, physicalMax);
+    } else {
+      targetLo = 0;
+      targetHi = physicalMax;
+    }
+
+    /* Apply port-draft restriction to cargo cap:
+       Use HYDRO table to find max displacement at port draft, then back out cargo.
+       Cargo_max = Disp(portDraft) - lightship - bunkers - constant - ballast_reserve */
+    function dispAtDraft(targetDraft) {
+      if (!HYDRO || HYDRO.length === 0) return null;
+      const sorted = [...HYDRO].sort((a, b) => a.draft - b.draft);
+      if (targetDraft <= sorted[0].draft) return sorted[0].disp;
+      if (targetDraft >= sorted[sorted.length - 1].draft) return sorted[sorted.length - 1].disp;
+      for (let i = 0; i < sorted.length - 1; i++) {
+        if (targetDraft >= sorted[i].draft && targetDraft <= sorted[i + 1].draft) {
+          const t = (targetDraft - sorted[i].draft) / (sorted[i + 1].draft - sorted[i].draft);
+          return sorted[i].disp + t * (sorted[i + 1].disp - sorted[i].disp);
+        }
+      }
+      return null;
+    }
+    const LS_for_cap = +$('vLS').value;
+    const CON_for_cap = +$('vConst').value;
+    // DEP at full bunkers, ARR at reduced bunkers
+    if (depDraftLim < summerDraft) {
+      const dispLim = dispAtDraft(depDraftLim);
+      if (dispLim != null) {
+        const cargoMaxDep = dispLim - LS_for_cap - consumables - CON_for_cap * 0;  // const already in consumables
+        targetHi = Math.min(targetHi, Math.max(0, cargoMaxDep));
+      }
+    }
+    if (arrDraftLim < summerDraft) {
+      const dispLim = dispAtDraft(arrDraftLim);
+      if (dispLim != null) {
+        // ARR: bunkers reduced to arrPct
+        const consumablesArr = consumables * arrPct;
+        const cargoMaxArr = dispLim - LS_for_cap - consumablesArr;
+        targetHi = Math.min(targetHi, Math.max(0, cargoMaxArr));
+      }
+    }
+    if (targetHi < 0) targetHi = 0;
+    if (targetLo > targetHi) targetLo = targetHi;
+
+    /* Hold effective SF based on current grade assignment */
+    const holdSF = (h) => {
+      if (h.splitGrades && GRADES.length > 1 && h.gradeIdx2 != null) {
+        const r = (h.splitRatio != null ? h.splitRatio : 50) / 100;
+        return (GRADES[h.gradeIdx] ? GRADES[h.gradeIdx].sf : 1.3) * r +
+               (GRADES[h.gradeIdx2] ? GRADES[h.gradeIdx2].sf : 1.3) * (1 - r);
+      }
+      return GRADES[h.gradeIdx] ? GRADES[h.gradeIdx].sf : 1.3;
+    };
+
+    let bestSolution = null;
+    let triedCount = 0;
+    const candidates = [];
+    const ZERO_BAL = new Array(BALLAST.length).fill(0);
+
+    /* Helper: compute grade weights for an alloc + gradeMap */
+    function gradeWeightsFor(alloc, gradeMap) {
+      const out = new Array(GRADES.length).fill(0);
+      alloc.forEach(a => {
+        const h = HOLDS[a.holdIdx];
+        const mapEntry = gradeMap[a.holdIdx];
+        const gIdx = mapEntry.primary;
+        const gIdx2 = mapEntry.secondary; // null if no split
+        if (gIdx2 != null && mapEntry.split) {
+          const r = mapEntry.ratio / 100;
+          const sf1 = GRADES[gIdx].sf;
+          const sf2 = GRADES[gIdx2].sf;
+          const effSF = sf1 * r + sf2 * (1 - r);
+          const totalWt = a.volUsed / effSF;
+          out[gIdx] += totalWt * r;
+          out[gIdx2] += totalWt * (1 - r);
+        } else {
+          const sf = GRADES[gIdx].sf;
+          out[gIdx] += a.volUsed / sf;
+        }
+      });
+      return out;
+    }
+
+    /* applyGradeMap is now a top-level function (see below) so Pareto helpers can call it */
+
+    /* Generate grade-to-hold assignment patterns */
+    function genGradeMaps() {
+      const n = HOLDS.length;
+      if (GRADES.length === 1) {
+        const map = HOLDS.map(() => ({ primary: 0, secondary: null, split: false, ratio: 50 }));
+        return [map];
+      }
+      // Two grades: enumerate subsets of holds (size 1 to n-1) for grade-0 assignment
+      const maps = [];
+      const seenKey = new Set();
+      function pushIfNew(assignArr) {
+        const key = assignArr.join('');
+        if (seenKey.has(key)) return;
+        seenKey.add(key);
+        maps.push(assignArr.map(g => ({ primary: g, secondary: null, split: false, ratio: 50 })));
+      }
+      // Enumerate all 2^n possible binary assignments (with both grades present)
+      for (let mask = 1; mask < (1 << n) - 1; mask++) {
+        const arr = [];
+        for (let i = 0; i < n; i++) arr.push((mask >> i) & 1);
+        pushIfNew(arr);
+        // Also the reversed assignment (grade 1 <-> grade 0)
+        pushIfNew(arr.map(g => 1 - g));
+      }
+      // Pattern with mid-hold split (for separator-cloth scenarios)
+      for (let kSplit = 1; kSplit < n - 1; kSplit++) {
+        for (const r of [40, 50, 60]) {
+          const m = HOLDS.map((h, i) => {
+            if (i < kSplit) return { primary: 0, secondary: null, split: false, ratio: 50 };
+            if (i === kSplit) return { primary: 0, secondary: 1, split: true, ratio: r };
+            return { primary: 1, secondary: null, split: false, ratio: 50 };
+          });
+          maps.push(m);
+        }
+      }
+      return maps;
+    }
+
+    /* Generate slack patterns for a given grade map */
+    function genSlackPatterns(gradeMap) {
+      // First apply so holdSF reflects the map
+      applyGradeMap(gradeMap);
+      const allocs = [];
+      const totalVolWt = HOLDS.reduce((s, h) => s + h.vol / holdSF(h), 0);
+      const cargoCap = Math.min(totalVolWt, targetHi);
+
+      // Pattern 1: all FULL
+      const allFull = HOLDS.map((h, i) => ({ holdIdx: i, volUsed: h.vol, state: 'FULL' }));
+      const allFullWt = HOLDS.reduce((s, h) => s + h.vol / holdSF(h), 0);
+      if (allFullWt >= targetLo && allFullWt <= targetHi + 1) {
+        allocs.push(allFull);
+      }
+
+      const pfCandidates = HOLDS.map((h, i) => i).filter(i => HOLDS[i].allowPF !== false);
+
+      // Pattern 2: single-slack — fine sweep
+      pfCandidates.forEach(slackIdx => {
+        const slack = HOLDS[slackIdx];
+        const othersWt = HOLDS.reduce((s, h, i) => i === slackIdx ? s : s + h.vol / holdSF(h), 0);
+        for (let frac = 0.10; frac <= 0.98; frac += 0.04) {  // 23 fracs each
+          const useVol = slack.vol * frac;
+          const totWt = othersWt + useVol / holdSF(slack);
+          if (totWt < targetLo - 1 || totWt > targetHi + 1) continue;
+          const alloc = HOLDS.map((h, i) => {
+            if (i === slackIdx) return { holdIdx: i, volUsed: useVol, state: 'PF' };
+            return { holdIdx: i, volUsed: h.vol, state: 'FULL' };
+          });
+          allocs.push(alloc);
+        }
+        // Hit exactly targetHi
+        const exactVol = Math.max(0, (targetHi - othersWt) * holdSF(slack));
+        if (exactVol > 50 && exactVol < slack.vol * 0.99) {
+          const alloc = HOLDS.map((h, i) => {
+            if (i === slackIdx) return { holdIdx: i, volUsed: exactVol, state: 'PF' };
+            return { holdIdx: i, volUsed: h.vol, state: 'FULL' };
+          });
+          allocs.push(alloc);
+        }
+      });
+
+      // Pattern 3: two-slack — independent fill fractions
+      for (let a = 0; a < pfCandidates.length; a++) {
+        for (let b = a + 1; b < pfCandidates.length; b++) {
+          const i1 = pfCandidates[a], i2 = pfCandidates[b];
+          const h1 = HOLDS[i1], h2 = HOLDS[i2];
+          const othersWt = HOLDS.reduce((s, h, i) => (i === i1 || i === i2) ? s : s + h.vol / holdSF(h), 0);
+          if (othersWt > targetHi + 1) continue;
+          // Sweep f1, derive f2
+          for (let f1 = 0.20; f1 <= 0.96; f1 += 0.08) {
+            const w1 = (h1.vol * f1) / holdSF(h1);
+            for (let f2 = 0.20; f2 <= 0.96; f2 += 0.08) {
+              const w2 = (h2.vol * f2) / holdSF(h2);
+              const tot = othersWt + w1 + w2;
+              if (tot < targetLo - 1 || tot > targetHi + 1) continue;
+              const alloc = HOLDS.map((h, i) => {
+                if (i === i1) return { holdIdx: i, volUsed: h1.vol * f1, state: f1 >= 0.98 ? 'FULL' : 'PF' };
+                if (i === i2) return { holdIdx: i, volUsed: h2.vol * f2, state: f2 >= 0.98 ? 'FULL' : 'PF' };
+                return { holdIdx: i, volUsed: h.vol, state: 'FULL' };
+              });
+              allocs.push(alloc);
+            }
+          }
+        }
+      }
+
+      // Pattern 4: one-empty + one-slack (for smaller targets)
+      if (targetLo < HOLDS.reduce((s,h,i)=> i===0 ? s : s + h.vol/holdSF(h), 0)) {
+        pfCandidates.forEach(emptyIdx => {
+          pfCandidates.forEach(slackIdx => {
+            if (emptyIdx === slackIdx) return;
+            const empt = HOLDS[emptyIdx], slack = HOLDS[slackIdx];
+            const othersWt = HOLDS.reduce((s, h, i) => (i === emptyIdx || i === slackIdx) ? s : s + h.vol / holdSF(h), 0);
+            if (othersWt > targetHi + 1) return;
+            for (let frac = 0.10; frac <= 0.98; frac += 0.08) {
+              const useVol = slack.vol * frac;
+              const totWt = othersWt + useVol / holdSF(slack);
+              if (totWt < targetLo - 1 || totWt > targetHi + 1) continue;
+              const alloc = HOLDS.map((h, i) => {
+                if (i === emptyIdx) return { holdIdx: i, volUsed: 0, state: 'EMPTY' };
+                if (i === slackIdx) return { holdIdx: i, volUsed: useVol, state: 'PF' };
+                return { holdIdx: i, volUsed: h.vol, state: 'FULL' };
+              });
+              allocs.push(alloc);
+            }
+          });
+        });
+      }
+
+      // Pattern 5: uniform slack — all holds at same fill fraction (smooth load distribution)
+      const totalAllFullWt = HOLDS.reduce((s, h) => s + h.vol / holdSF(h), 0);
+      if (targetHi < totalAllFullWt * 0.95) {
+        // Compute uniform fraction needed for various target levels
+        for (let tgtFill = 0.40; tgtFill <= 0.95; tgtFill += 0.05) {
+          const totWt = HOLDS.reduce((s, h) => s + (h.vol * tgtFill) / holdSF(h), 0);
+          if (totWt < targetLo - 1 || totWt > targetHi + 1) continue;
+          const alloc = HOLDS.map((h, i) => ({
+            holdIdx: i,
+            volUsed: h.vol * tgtFill,
+            state: tgtFill >= 0.98 ? 'FULL' : 'PF'
+          }));
+          allocs.push(alloc);
+        }
+        // Also try uniform with target-derived fill
+        const reqFill = targetHi / totalAllFullWt;
+        if (reqFill > 0.30 && reqFill < 0.98) {
+          const alloc = HOLDS.map((h, i) => ({
+            holdIdx: i,
+            volUsed: h.vol * reqFill,
+            state: 'PF'
+          }));
+          allocs.push(alloc);
+        }
+      }
+
+      return allocs;
+    }
+
+    /* Evaluate one alloc + gradeMap with zero ballast */
+    function evalAllocFast(alloc, gradeMap) {
+      applyGradeMap(gradeMap);
+      triedCount++;
+      const sDep = computeState(alloc, ZERO_BAL, 1.0);
+      const sArr = computeState(alloc, ZERO_BAL, arrPct);
+      const result = score(sDep, sArr);
+      result.alloc = JSON.parse(JSON.stringify(alloc));
+      result.ballast = ZERO_BAL.slice();
+      result.gradeMap = JSON.parse(JSON.stringify(gradeMap));
+      candidates.push(result);
+      if (!bestSolution) bestSolution = result;
+      else if (result.valid && !bestSolution.valid) bestSolution = result;
+      else if (result.valid === bestSolution.valid && result.score > bestSolution.score) bestSolution = result;
+      return result;
+    }
+
+    /* PHASE 1: Enumerate all (gradeMap × allocation) pairs */
+    const gradeMaps = genGradeMaps();
+    gradeMaps.forEach(gMap => {
+      const allocs = genSlackPatterns(gMap);
+      allocs.forEach(alloc => evalAllocFast(alloc, gMap));
+    });
+
+    /* FALLBACK: if no candidates found (e.g. target window not achievable),
+       relax to entire feasible range and pick closest-to-window */
+    if (candidates.length === 0) {
+      const origLo = targetLo, origHi = targetHi;
+      targetLo = 0;
+      targetHi = physicalMax;
+      gradeMaps.forEach(gMap => {
+        const allocs = genSlackPatterns(gMap);
+        allocs.forEach(alloc => evalAllocFast(alloc, gMap));
+      });
+      // Restore for later sort
+      targetLo = origLo; targetHi = origHi;
+    }
+
+    /* PHASE 2: Refine best-so-far with hold-fill perturbations */
+    if (bestSolution && bestSolution.alloc) {
+      for (let pass = 0; pass < 3; pass++) {
+        const baseAlloc = JSON.parse(JSON.stringify(bestSolution.alloc));
+        const baseMap = JSON.parse(JSON.stringify(bestSolution.gradeMap));
+        for (let hi = 0; hi < baseAlloc.length; hi++) {
+          if (baseAlloc[hi].state !== 'PF') continue;
+          const h = HOLDS[baseAlloc[hi].holdIdx];
+          for (const delta of [-0.06, -0.03, 0.03, 0.06]) {
+            const newVol = baseAlloc[hi].volUsed + h.vol * delta;
+            if (newVol < 50 || newVol > h.vol * 0.99) continue;
+            const newAlloc = JSON.parse(JSON.stringify(baseAlloc));
+            newAlloc[hi].volUsed = newVol;
+            // Reject if outside window
+            applyGradeMap(baseMap);
+            const totalWt = newAlloc.reduce((s, a) => s + (a.volUsed || 0) / holdSF(HOLDS[a.holdIdx]), 0);
+            if (totalWt < targetLo - 1 || totalWt > targetHi + 1) continue;
+            evalAllocFast(newAlloc, baseMap);
+          }
+        }
+      }
+    }
+
+    /* PHASE 3: For top-K by no-ballast score, run full ballast optimization */
+    candidates.sort((a, b) => {
+      if (a.valid && !b.valid) return -1;
+      if (!a.valid && b.valid) return 1;
+      // Among same validity, prefer higher cargo (closer to target upper end)
+      if (Math.abs(a.cargo - b.cargo) > 100) return b.cargo - a.cargo;
+      return b.score - a.score;
+    });
+    const TOP_K = 12;
+    const topAllocs = candidates.slice(0, TOP_K);
+
+    topAllocs.forEach(cand => {
+      applyGradeMap(cand.gradeMap);
+      const optResult = optimizeBallast(cand.alloc, arrPct);
+      const result = optResult.result;
+      result.alloc = JSON.parse(JSON.stringify(cand.alloc));
+      result.ballast = optResult.fracs.slice();
+      result.gradeMap = JSON.parse(JSON.stringify(cand.gradeMap));
+      triedCount++;
+      if (!bestSolution) bestSolution = result;
+      else {
+        if (result.valid && !bestSolution.valid) bestSolution = result;
+        else if (result.valid === bestSolution.valid) {
+          // For valid: prefer higher cargo when both valid
+          if (result.valid) {
+            if (Math.abs(result.cargo - bestSolution.cargo) > 50) {
+              if (result.cargo > bestSolution.cargo) bestSolution = result;
+            } else if (result.score > bestSolution.score) {
+              bestSolution = result;
+            }
+          } else if (result.score > bestSolution.score) {
+            bestSolution = result;
+          }
+        }
+      }
+    });
+
+    /* Re-apply the best solution's grade map so HOLDS reflect it for rendering */
+    if (bestSolution && bestSolution.gradeMap) applyGradeMap(bestSolution.gradeMap);
+
+    LAST_SOLUTION = bestSolution;
+    // Store candidates for Pareto re-scoring
+    window.__lastCandidates = candidates;
+    const totalConfigs = candidates.length;
+    const validCount = candidates.filter(c => c.valid).length;
+    const verb = bestSolution && bestSolution.valid ? '✓ Best plan:' : '⚠ Best (non-compliant):';
+    $('iterLabel').textContent = `Explored ${totalConfigs} allocations · ${verb} ${bestSolution ? fmt(bestSolution.cargo, 0) : '—'} mt`;
+    $('solveBtn').disabled = false;
+
+    if (bestSolution) {
+      renderResults(bestSolution);
+      drawShipProfile(bestSolution);
+      drawStrengthCurves(bestSolution.stateDep);
+      drawGZCurve(bestSolution.stateDep);
+      drawVHMCurves(bestSolution.stateDep);
+    }
+
+    /* PARETO MODE: run two more solves at fixed aggressions to show alternatives */
+    const showPareto = $('vShowPareto') && $('vShowPareto').checked;
+    if (showPareto && !window.__inParetoSolve) {
+      runParetoAlternatives(bestSolution);
+    }
+  }, 50);
+}
+
+/* Run two alternative solves at 90% (Safe) and 110% (Push) to give the user
+   a Pareto comparison alongside their chosen aggression. The main solve has
+   already completed at the user's slider value. */
+function runParetoAlternatives(currentBest) {
+  window.__inParetoSolve = true;
+  const userAggression = +$('vAggression').value;
+
+  // Determine which alternatives to compute (skip duplicates)
+  const tiers = [];
+  if (Math.abs(userAggression - 90) > 1) tiers.push({ pct: 90, label: 'CONSERVATIVE', color: 'var(--accent-4)' });
+  if (Math.abs(userAggression - 100) > 1) tiers.push({ pct: 100, label: 'NCB BASELINE', color: 'var(--accent)' });
+  if (Math.abs(userAggression - 110) > 1) tiers.push({ pct: 110, label: 'PUSH', color: 'var(--accent-3)' });
+
+  const currentTier = userAggression < 95 ? 'CONSERVATIVE'
+                    : userAggression > 105 ? 'PUSH'
+                    : 'NCB BASELINE';
+  const currentColor = userAggression < 95 ? 'var(--accent-4)'
+                     : userAggression > 105 ? 'var(--accent-3)'
+                     : 'var(--accent)';
+
+  const paretoResults = [{
+    pct: userAggression,
+    label: currentTier + ' (your choice)',
+    color: currentColor,
+    solution: currentBest
+  }];
+
+  // Run each tier synchronously
+  tiers.forEach(tier => {
+    window.__aggressionOverride = tier.pct / 100;
+    // Re-run the SOLVE inline — invoke solveStowageInternal which returns a solution
+    const sol = solveStowageInternal();
+    paretoResults.push({
+      pct: tier.pct,
+      label: tier.label,
+      color: tier.color,
+      solution: sol
+    });
+  });
+
+  // Clean up overrides
+  window.__aggressionOverride = null;
+  window.__inParetoSolve = false;
+
+  // Sort by aggression
+  paretoResults.sort((a, b) => a.pct - b.pct);
+
+  // Restore the user's main best solution and the HOLDS for rendering
+  if (currentBest && currentBest.gradeMap) applyGradeMap(currentBest.gradeMap);
+  LAST_SOLUTION = currentBest;
+
+  renderParetoComparison(paretoResults, userAggression);
+}
+
+/* Synchronous solve — re-scores the most recent solver's candidate set
+   with the current aggression override. Used for Pareto comparison. */
+function solveStowageInternal() {
+  if (!window.__lastCandidates || !window.__lastCandidates.length) return null;
+  const candidates = window.__lastCandidates;
+  let best = null, bestScore = -Infinity;
+  const arrPct = (+$('vArrPct').value) / 100;
+  candidates.forEach(c => {
+    if (!c.gradeMap || !c.ballast) return;
+    applyGradeMap(c.gradeMap);
+    const stateDep = computeState(c.alloc, c.ballast, 1.0);
+    const stateArr = computeState(c.alloc, c.ballast, arrPct);
+    const result = score(stateDep, stateArr);
+    if (result.score > bestScore) {
+      bestScore = result.score;
+      best = Object.assign({}, result, { gradeMap: c.gradeMap, alloc: c.alloc, ballast: c.ballast });
+    }
+  });
+  return best;
+}
+
+/* Render the Pareto comparison as a horizontal strip ABOVE the headline cargo banner */
+function renderParetoComparison(results, userAggression) {
+  const container = $('paretoStrip');
+  if (!container) return;
+  if (!results || results.length <= 1) { container.style.display = 'none'; return; }
+
+  container.style.display = 'block';
+  container.innerHTML = `
+    <div class="pareto-head">
+      <span style="font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.15em;color:var(--ink-mute)">
+        ◆ Pareto Comparison — 3 Plans at Different Risk Levels
+      </span>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:0.1em">
+        Click any plan to make it the active result
+      </span>
+    </div>
+    <div class="pareto-cards">
+      ${results.map((r, i) => {
+        const sol = r.solution;
+        if (!sol) return `<div class="pareto-card"><div class="pareto-pct">${r.pct}%</div><div style="color:var(--ink-dim);font-size:11px">No valid plan</div></div>`;
+        const isActive = Math.abs(r.pct - userAggression) <= 1;
+        const cargoTxt = fmt(sol.cargo, 0);
+        const valid = sol.valid;
+        const sfTxt = sol.stateDep ? fmt(sol.stateDep.sfPct, 0) : '—';
+        const bmTxt = sol.stateDep ? fmt(sol.stateDep.bmPct, 0) : '—';
+        const gmTxt = sol.stateDep ? fmt(sol.stateDep.GMo, 2) : '—';
+        const heelTxt = sol.stateDep ? fmt(sol.stateDep.heelDeg, 1) : '—';
+        // Risk label and color
+        let riskLabel, riskColor;
+        if (r.pct < 95) { riskLabel = 'CONSERVATIVE'; riskColor = 'var(--accent-4)'; }
+        else if (r.pct > 105) { riskLabel = 'PUSH'; riskColor = 'var(--accent-3)'; }
+        else { riskLabel = 'NCB BASELINE'; riskColor = 'var(--accent)'; }
+        // Deltas vs the user's active choice (baseline)
+        const userResult = results.find(x => Math.abs(x.pct - userAggression) <= 1);
+        const userCargo = (userResult && userResult.solution) ? userResult.solution.cargo : sol.cargo;
+        const deltaMt = sol.cargo - userCargo;
+        const deltaTxt = isActive ? '' : (deltaMt >= 0 ? `+${fmt(deltaMt, 0)}` : `${fmt(deltaMt, 0)}`);
+        return `
+          <div class="pareto-card${isActive ? ' active' : ''}"
+               style="border-left-color:${riskColor}"
+               onclick="setAggression(${r.pct})">
+            <div class="pareto-card-head">
+              <span style="font-family:var(--mono);font-size:9px;color:${riskColor};letter-spacing:0.12em">${riskLabel}</span>
+              <span style="font-family:var(--mono);font-size:11px;color:${riskColor};font-weight:600">${r.pct}%</span>
+            </div>
+            <div class="pareto-cargo">
+              <span class="pareto-mt">${cargoTxt}</span>
+              <span class="pareto-unit">mt</span>
+              ${deltaTxt ? `<span class="pareto-delta" style="color:${deltaMt > 0 ? 'var(--accent-3)' : 'var(--ink-dim)'}">${deltaTxt}</span>` : ''}
+            </div>
+            <div class="pareto-status">
+              ${valid
+                ? `<span style="color:var(--accent-4)">✓ NCB-COMPLIANT</span>`
+                : `<span style="color:var(--accent-3)">✗ ${sol.reasons && sol.reasons.length ? sol.reasons[0].split(':')[0] : 'INVALID'}</span>`
+              }
+            </div>
+            <div class="pareto-metrics">
+              <span>SF ${sfTxt}%</span>
+              <span>BM ${bmTxt}%</span>
+              <span>GM ${gmTxt}</span>
+              <span>θ ${heelTxt}°</span>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+/* ============================================================
+   RENDER OUTPUTS
+   ============================================================ */
+function renderResults(sol) {
+  const dep = sol.stateDep;
+  const arr = sol.stateArr;
+  const s = dep;  // primary state
+  $('bigVesselName').textContent = $('vName').value;
+  // Big grain badge: list grades by name
+  const gradeBadge = GRADES.map(g => g.name).join(' + ');
+  $('bigGrain').textContent = gradeBadge.toUpperCase();
+  $('hdrCargo').textContent = fmt(s.cargoWt, 0) + ' MT';
+
+  // Verdict card
+  const verdict = $('verdict');
+  const dwt = +$('vDWT').value;
+  const utilPct = (s.cargoWt / dwt) * 100;
+  $('verdictCargo').textContent = fmt(s.cargoWt, 0) + ' mt';
+  // If TARGET mode, show diff from target/MOLOO
+  const modeEl2 = document.getElementById('vCargoMode');
+  if (modeEl2 && modeEl2.value === 'TARGET') {
+    const tgtEl = document.getElementById('vTotalTarget');
+    const molEl = document.getElementById('vTotalMoloo');
+    const tgt = tgtEl ? +tgtEl.value : 0;
+    const mol = molEl ? +molEl.value/100 : 0.05;
+    const lo = tgt * (1 - mol);
+    const hi = tgt * (1 + mol);
+    let statusTxt = '';
+    if (s.cargoWt >= lo && s.cargoWt <= hi) {
+      const diff = s.cargoWt - tgt;
+      statusTxt = `WITHIN MOLOO · ${diff >= 0 ? '+' : ''}${fmt(diff, 0)} mt vs CP target`;
+    } else if (s.cargoWt < lo) {
+      statusTxt = `BELOW MOLOO FLOOR · ${fmt(lo - s.cargoWt, 0)} mt short of ${fmt(lo, 0)} mt min`;
+    } else {
+      statusTxt = `ABOVE MOLOO CEILING · ${fmt(s.cargoWt - hi, 0)} mt over ${fmt(hi, 0)} mt max`;
+    }
+    $('verdictUtilization').textContent = statusTxt + ' · ' + fmt(utilPct, 1) + '% DWT';
+  } else {
+    $('verdictUtilization').textContent = fmt(utilPct, 1) + ' % OF DWT · ' + fmt((s.cargoWt / s.disp) * 100, 1) + '% DEADWEIGHT EFFICIENCY';
+  }
+
+  const aggression = +($('vAggression') ? $('vAggression').value : 100);
+  const aggDescriptor = aggression < 95 ? `${aggression}% (conservative)`
+                       : aggression > 105 ? `${aggression}% (pushing class envelope)`
+                       : `${aggression}% (NCB baseline)`;
+  // Determine A.7.1 status independently of structural status
+  const a71Reasons = sol.reasons ? sol.reasons.filter(r => /GMo|heel|area/i.test(r)) : [];
+  const a71Pass = a71Reasons.length === 0;
+  // NCB badge: COMPLIANT only if all A.7.1 + SF/BM at <=100% pass
+  const ncbBadge = $('ncbBadge');
+  if (ncbBadge) {
+    if (a71Pass && sol.valid && aggression <= 100) {
+      ncbBadge.textContent = '⬤ NCB COMPLIANT';
+      ncbBadge.style.color = 'var(--accent-5)';
+    } else if (a71Pass && aggression > 100) {
+      ncbBadge.textContent = '⚠ NCB A.7.1 PASS · STRUCT >' + aggression + '%';
+      ncbBadge.style.color = 'var(--accent-3)';
+    } else if (a71Pass) {
+      ncbBadge.textContent = '✓ NCB A.7.1 OK · STRUCT FAIL';
+      ncbBadge.style.color = 'var(--accent)';
+    } else {
+      ncbBadge.textContent = '✗ NCB A.7.1 VIOLATED';
+      ncbBadge.style.color = 'var(--accent-3)';
+    }
+  }
+  if (sol.valid) {
+    verdict.className = 'verdict pass';
+    $('verdictIcon').textContent = '✓';
+    $('verdictTitle').textContent = aggression > 105 ? 'APPROVED · OWNER ACCEPTS RISK' : 'APPROVED · DEP + ARR';
+    if (aggression > 105) {
+      $('verdictSub').textContent = `IMO Grain Code A.7.1 satisfied at DEP+ARR. Structural envelope at ${aggression}% — exceeds booklet permissible SF/BM by ${aggression-100}%. Owner accepts class-margin risk.`;
+    } else {
+      $('verdictSub').textContent = `All IMO Grain Code A.7.1 criteria satisfied at DEP+ARR. Structural envelope: ${aggDescriptor}.`;
+    }
+    $('bigStatus').textContent = aggression > 105 ? '⬤ A.7.1 PASS · PUSH' : '⬤ COMPLIANT';
+    $('bigStatus').style.color = aggression > 105 ? 'var(--accent-3)' : 'var(--accent-4)';
+    $('hdrStatus').textContent = 'PASS';
+    $('hdrStatus').parentElement.className = 'status ok';
+  } else {
+    verdict.className = 'verdict fail';
+    $('verdictIcon').textContent = '✗';
+    // Distinguish A.7.1 violations from structural-only violations
+    const a71Reasons = sol.reasons.filter(r => /GMo|heel|area/i.test(r));
+    const structReasons = sol.reasons.filter(r => /SF \d|BM \d/.test(r));
+    const otherReasons = sol.reasons.filter(r => !/GMo|heel|area|SF \d|BM \d/.test(r));
+    if (a71Reasons.length > 0) {
+      $('verdictTitle').textContent = 'NOT COMPLIANT · IMO A.7.1 VIOLATED';
+      $('verdictSub').textContent = `Grain-code stability fails: ${a71Reasons.slice(0,3).join(', ')}. This is a hard floor — reduce cargo, redistribute, or adjust ballast.`;
+    } else if (structReasons.length > 0) {
+      $('verdictTitle').textContent = 'STRUCTURAL OVER LIMIT';
+      $('verdictSub').textContent = `IMO A.7.1 stability OK, but SF/BM at ${aggression}% envelope exceeded: ${structReasons.slice(0,2).join(', ')}. Increase aggression slider above ${aggression}% if owner accepts class margin, or reduce cargo.`;
+    } else {
+      $('verdictSub').textContent = 'Best plan violates: ' + sol.reasons.slice(0, 4).join(', ') + (sol.reasons.length > 4 ? '...' : '');
+      $('verdictTitle').textContent = 'NOT COMPLIANT';
+    }
+    $('bigStatus').textContent = '⬤ NON-COMPLIANT';
+    $('bigStatus').style.color = 'var(--accent-3)';
+    $('hdrStatus').textContent = 'FAIL';
+    $('hdrStatus').parentElement.className = 'status fail';
+  }
+
+  // KPIs (show worst-of dep/arr)
+  const draftMarginDep = (+$('vDraft').value - dep.mean);
+  const draftMarginArr = (+$('vDraft').value - arr.mean);
+  const worstGM = Math.min(dep.GMo, arr.GMo);
+  const worstHeel = Math.max(dep.heelDeg, arr.heelDeg);
+  const worstDraft = Math.max(dep.mean, arr.mean);
+  const heelClass = worstHeel <= 6 ? 'ok' : worstHeel <= 12 ? 'warn' : 'fail';
+  const gmClass = worstGM >= 0.30 ? 'ok' : 'fail';
+  const draftClass = (worstDraft <= +$('vDraft').value) ? 'ok' : 'fail';
+  const cargoClass = s.cargoWt > 0 ? 'ok' : 'fail';
+  $('kpiStrip').innerHTML = `
+    <div class="kpi ${cargoClass}">
+      <div class="lab">Cargo Loaded</div>
+      <div class="val">${fmt(s.cargoWt, 0)}<span class="unit">mt</span></div>
+      <div class="delta">${fmt(utilPct, 1)}% of DWT</div>
+    </div>
+    <div class="kpi ${draftClass}">
+      <div class="lab">Mean Draft (max)</div>
+      <div class="val">${fmt(worstDraft, 2)}<span class="unit">m</span></div>
+      <div class="delta">dep ${fmt(dep.mean,2)} · arr ${fmt(arr.mean,2)}</div>
+    </div>
+    <div class="kpi ${gmClass}">
+      <div class="lab">GMₒ (min)</div>
+      <div class="val">${fmt(worstGM, 2)}<span class="unit">m</span></div>
+      <div class="delta">dep ${fmt(dep.GMo,2)} · arr ${fmt(arr.GMo,2)}</div>
+    </div>
+    <div class="kpi ${heelClass}">
+      <div class="lab">Heel λ₀ (max)</div>
+      <div class="val">${fmt(worstHeel, 2)}<span class="unit">°</span></div>
+      <div class="delta">dep ${fmt(dep.heelDeg,1)}° · arr ${fmt(arr.heelDeg,1)}°</div>
+    </div>
+  `;
+
+  // DEP/ARR badges
+  $('depBadge').textContent = sol.depValid ? '✓ PASS' : '✗ FAIL';
+  $('depBadge').style.color = sol.depValid ? 'var(--accent-4)' : 'var(--accent-3)';
+  $('arrBadge').textContent = sol.arrValid ? '✓ PASS' : '✗ FAIL';
+  $('arrBadge').style.color = sol.arrValid ? 'var(--accent-4)' : 'var(--accent-3)';
+
+  // Issues list (combine dep + arr reasons; show only failures, plus generic OK if valid)
+  const ul = $('issuesList');
+  ul.innerHTML = '';
+  if (sol.reasons.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'ok';
+    li.textContent = 'All criteria pass at both DEP and ARR';
+    ul.appendChild(li);
+  } else {
+    sol.reasons.forEach(r => {
+      const li = document.createElement('li');
+      li.className = 'fail';
+      li.textContent = r;
+      ul.appendChild(li);
+    });
+  }
+
+  // DEP vs ARR table
+  const draftLim = +$('vDraft').value;
+  const condRows = [
+    ['Displacement Δ', fmt(dep.disp, 0) + ' mt', fmt(arr.disp, 0) + ' mt', '—'],
+    ['Mean draft',     fmt(dep.mean, 3) + ' m',   fmt(arr.mean, 3) + ' m',  '≤' + draftLim],
+    ['Trim',           (dep.trim>=0?'+':'') + fmt(dep.trim, 2) + ' m', (arr.trim>=0?'+':'') + fmt(arr.trim, 2) + ' m', '|≤1.5|'],
+    ['KG solid',       fmt(dep.KG, 2),            fmt(arr.KG, 2),            '—'],
+    ['FSC',            '+' + fmt(dep.FSC, 3),     '+' + fmt(arr.FSC, 3),     '—'],
+    ['KGᵥ corrected',  fmt(dep.KGv, 2),           fmt(arr.KGv, 2),           '—'],
+    ['KM',             fmt(dep.KM, 2),            fmt(arr.KM, 2),            '—'],
+    ['GMₒ',            fmt(dep.GMo, 2) + ' m',    fmt(arr.GMo, 2) + ' m',    '≥0.30'],
+    ['Heel λ₀',        fmt(dep.heelDeg, 1) + '°', fmt(arr.heelDeg, 1) + '°', '≤12°'],
+    ['Residual area',  fmt(dep.area, 4),          fmt(arr.area, 4),          '≥0.075'],
+    ['Total VHM',      fmt(dep.totalVHM, 0),      fmt(arr.totalVHM, 0),      '—'],
+    ['Shear force %',  fmt(dep.sfPct, 1) + '%',   fmt(arr.sfPct, 1) + '%',   '≤100%'],
+    ['Bending mom. %', fmt(dep.bmPct, 1) + '%',   fmt(arr.bmPct, 1) + '%',   '≤100%']
+  ];
+  const cbody = $('condBody');
+  cbody.innerHTML = '';
+  condRows.forEach(row => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><strong>${row[0]}</strong></td><td class="num">${row[1]}</td><td class="num">${row[2]}</td><td class="num" style="color:var(--ink-dim);font-size:9px">${row[3]}</td>`;
+    cbody.appendChild(tr);
+  });
+
+  // Cargo by grade
+  const gtbody = $('gradeTable').querySelector('tbody');
+  gtbody.innerHTML = '';
+  GRADES.forEach((g, gi) => {
+    const wt = (dep.gradeWts && dep.gradeWts[gi]) ? dep.gradeWts[gi] : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="marker" style="background:${g.color || GRADE_COLORS[gi % GRADE_COLORS.length]}"></span><strong>${g.name}</strong></td>
+      <td>${g.type}</td>
+      <td class="num">${fmt(wt, 0)}</td>
+    `;
+    gtbody.appendChild(tr);
+  });
+
+  // Alloc table
+  const tbody = $('allocTable').querySelector('tbody');
+  tbody.innerHTML = '';
+  s.holdData.forEach((h, i) => {
+    const tr = document.createElement('tr');
+    const stateColor = h.state === 'FULL' ? 'var(--accent-4)' : h.state === 'PF' ? 'var(--accent)' : 'var(--ink-dim)';
+    let gradeLabel;
+    if (h.splitGrades && GRADES.length > 1 && h.gradeIdx2 != null) {
+      const g1 = GRADES[h.gradeIdx]; const g2 = GRADES[h.gradeIdx2];
+      const r = h.splitRatio || 50;
+      gradeLabel = `<span style="color:${g1.color}">${g1.name.split(' ')[1]||g1.name}</span>/<span style="color:${g2.color}">${g2.name.split(' ')[1]||g2.name}</span> ${r}/${100-r}`;
+    } else {
+      const g = GRADES[h.gradeIdx];
+      gradeLabel = g ? `<span style="color:${g.color}">${g.name}</span>` : '—';
+    }
+    tr.innerHTML = `
+      <td><strong style="color:var(--accent)">${h.name || ('H'+(i+1))}</strong></td>
+      <td style="font-size:10px">${gradeLabel}</td>
+      <td><span class="marker" style="background:${stateColor}"></span>${h.state}${h.state === 'PF' ? ' '+fmt(h.fillFrac*100,0)+'%' : ''}</td>
+      <td class="num">${fmt(h.wt, 0)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Ballast table (departure values)
+  const btbody = $('ballastTable').querySelector('tbody');
+  btbody.innerHTML = '';
+  let totalBW = 0;
+  if (dep.ballastData) {
+    dep.ballastData.forEach(b => {
+      totalBW += b.wt;
+      const tr = document.createElement('tr');
+      const pct = b.frac * 100;
+      const pctColor = b.frac < 0.02 ? 'var(--ink-dim)' : b.frac > 0.95 ? 'var(--accent-4)' : 'var(--accent-2)';
+      tr.innerHTML = `
+        <td><strong style="color:${pctColor}">${b.name}</strong></td>
+        <td class="num" style="color:${pctColor}">${fmt(pct, 0)}%</td>
+        <td class="num">${fmt(b.wt, 0)}</td>
+      `;
+      btbody.appendChild(tr);
+    });
+  }
+  $('rBWtot').textContent = fmt(totalBW, 0) + ' mt';
+}
+
+/* ============================================================
+   DRAW
+   ============================================================ */
+function drawShipProfile(sol) {
+  const svg = $('shipSVG');
+  const s = sol.state;
+  const W = 900, H = 320;
+  svg.innerHTML = '';
+  const LBP = s.LBP;
+  const pad = 40;
+  const drawW = W - 2 * pad;
+  const drawH = 180;
+  const ox = pad, oy = 60;
+  const waveY = oy + drawH * 0.55;
+
+  svg.innerHTML += `
+    <defs>
+      <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e3a52" stop-opacity="0.6"/><stop offset="100%" stop-color="#0f1a2c" stop-opacity="0.3"/></linearGradient>
+      <linearGradient id="grainG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e6c084"/><stop offset="100%" stop-color="#a87a3f"/></linearGradient>
+      <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#384a64"/><stop offset="100%" stop-color="#1f2a3d"/></linearGradient>
+    </defs>
+    <rect x="0" y="${waveY}" width="${W}" height="${H - waveY}" fill="url(#seaG)"/>
+    <line x1="0" y1="${waveY}" x2="${W}" y2="${waveY}" stroke="#4ecdc4" stroke-width="0.5" stroke-dasharray="2,3" opacity="0.5"/>
+    <text x="${W - 8}" y="${waveY - 4}" text-anchor="end" font-size="9" fill="#4ecdc4" opacity="0.8">SUMMER LWL</text>
+  `;
+
+  const hullPath = `
+    M ${ox} ${oy + drawH * 0.3}
+    L ${ox + drawW * 0.05} ${oy + drawH * 0.15}
+    L ${ox + drawW * 0.92} ${oy + drawH * 0.15}
+    L ${ox + drawW * 0.98} ${oy + drawH * 0.2}
+    L ${ox + drawW} ${oy + drawH * 0.3}
+    L ${ox + drawW * 0.99} ${oy + drawH * 0.85}
+    Q ${ox + drawW * 0.92} ${oy + drawH * 0.95} ${ox + drawW * 0.78} ${oy + drawH * 0.97}
+    L ${ox + drawW * 0.15} ${oy + drawH * 0.97}
+    Q ${ox + drawW * 0.04} ${oy + drawH * 0.95} ${ox} ${oy + drawH * 0.85}
+    Z`;
+  svg.innerHTML += `<path d="${hullPath}" fill="url(#hullG)" stroke="#5a6890" stroke-width="1"/>`;
+
+  // Superstructure aft (left side)
+  svg.innerHTML += `
+    <rect x="${ox + drawW * 0.04}" y="${oy - 8}" width="${drawW * 0.12}" height="${drawH * 0.25}" fill="#2a3550" stroke="#5a6890" stroke-width="0.8"/>
+    <rect x="${ox + drawW * 0.05}" y="${oy - 4}" width="3" height="6" fill="#ffb74d"/>
+    <rect x="${ox + drawW * 0.075}" y="${oy - 4}" width="3" height="6" fill="#ffb74d"/>
+    <rect x="${ox + drawW * 0.10}" y="${oy - 4}" width="3" height="6" fill="#ffb74d"/>
+    <rect x="${ox + drawW * 0.13}" y="${oy - 30}" width="10" height="32" fill="#384a64" stroke="#5a6890" stroke-width="0.5"/>
+  `;
+
+  // AP/FP
+  svg.innerHTML += `
+    <line x1="${ox}" y1="${oy + drawH * 0.3}" x2="${ox}" y2="${oy + drawH + 12}" stroke="#5a6578" stroke-width="0.5" stroke-dasharray="2,2"/>
+    <line x1="${ox + drawW}" y1="${oy + drawH * 0.3}" x2="${ox + drawW}" y2="${oy + drawH + 12}" stroke="#5a6578" stroke-width="0.5" stroke-dasharray="2,2"/>
+    <text x="${ox}" y="${oy + drawH + 24}" text-anchor="middle" font-size="9" fill="#8b95ad">AP · 0</text>
+    <text x="${ox + drawW}" y="${oy + drawH + 24}" text-anchor="middle" font-size="9" fill="#8b95ad">FP · ${fmt(LBP, 0)}m</text>
+  `;
+
+  // LCG/LCB markers
+  const xLCG = ox + (s.LCG / LBP) * drawW;
+  const xLCB = ox + (s.LCB / LBP) * drawW;
+  svg.innerHTML += `
+    <line x1="${xLCG}" y1="${oy + drawH * 0.05}" x2="${xLCG}" y2="${oy + drawH + 10}" stroke="#b388ff" stroke-width="0.7" stroke-dasharray="3,2" opacity="0.7"/>
+    <text x="${xLCG}" y="${oy + drawH * 0.04}" text-anchor="middle" font-size="8" fill="#b388ff" font-weight="600">G</text>
+    <line x1="${xLCB}" y1="${oy + drawH * 0.05}" x2="${xLCB}" y2="${oy + drawH + 10}" stroke="#4ecdc4" stroke-width="0.7" stroke-dasharray="3,2" opacity="0.7"/>
+    <text x="${xLCB}" y="${oy + drawH * 0.04}" text-anchor="middle" font-size="8" fill="#4ecdc4" font-weight="600">B</text>
+  `;
+
+  // Sort holds by LCG for visualization order
+  const sorted = HOLDS.map((h, i) => ({ ...h, idx: i }))
+    .sort((a, b) => a.lcg - b.lcg);
+
+  sorted.forEach((h, n) => {
+    const a = sol.alloc.find(x => x.holdIdx === h.idx);
+    const stateData = s.holdData.find(d => d.idx === h.idx) || { fillFrac: 0, state: 'EMPTY', wt: 0 };
+    const xL = ox + ((h.lcg - h.len/2) / LBP) * drawW;
+    const xR = ox + ((h.lcg + h.len/2) / LBP) * drawW;
+    const holdW = xR - xL;
+    const holdTop = oy + drawH * 0.18;
+    const holdBot = oy + drawH * 0.92;
+    const holdH = holdBot - holdTop;
+
+    svg.innerHTML += `<rect x="${xL}" y="${holdTop}" width="${holdW - 1}" height="${holdH}" fill="#0f1626" stroke="#3a4663" stroke-width="0.8"/>`;
+
+    if (stateData.fillFrac > 0) {
+      const fillH = holdH * stateData.fillFrac;
+      const fillY = holdBot - fillH;
+      // Determine grade(s) for this hold
+      if (h.splitGrades && GRADES.length > 1 && h.gradeIdx2 != null) {
+        // Split: lower portion = grade A (splitRatio %), upper = grade B
+        const r = (h.splitRatio != null ? h.splitRatio : 50) / 100;
+        const c1 = GRADES[h.gradeIdx] ? GRADES[h.gradeIdx].color : '#d4a574';
+        const c2 = GRADES[h.gradeIdx2] ? GRADES[h.gradeIdx2].color : '#6fa8dc';
+        const lowerH = fillH * r;
+        const upperH = fillH * (1 - r);
+        svg.innerHTML += `<rect x="${xL + 1}" y="${fillY + upperH}" width="${holdW - 3}" height="${lowerH}" fill="${c1}" opacity="0.85"/>`;
+        svg.innerHTML += `<rect x="${xL + 1}" y="${fillY}" width="${holdW - 3}" height="${upperH}" fill="${c2}" opacity="0.85"/>`;
+        // Separator line
+        svg.innerHTML += `<line x1="${xL + 1}" y1="${fillY + upperH}" x2="${xL + holdW - 2}" y2="${fillY + upperH}" stroke="#fff" stroke-width="1.2" stroke-dasharray="3,2" opacity="0.85"/>`;
+      } else {
+        const gc = GRADES[h.gradeIdx] ? GRADES[h.gradeIdx].color : '#d4a574';
+        svg.innerHTML += `<rect x="${xL + 1}" y="${fillY}" width="${holdW - 3}" height="${fillH}" fill="${gc}" opacity="0.88"/>`;
+      }
+      if (stateData.state === 'PF') {
+        svg.innerHTML += `<line x1="${xL + 2}" y1="${fillY + 4}" x2="${xL + holdW - 4}" y2="${fillY - 4}" stroke="#fff" stroke-width="0.8" stroke-dasharray="2,2" opacity="0.5"/>`;
+      }
+      svg.innerHTML += `<text x="${xL + holdW/2}" y="${holdTop + holdH/2 + 3}" text-anchor="middle" font-size="11" fill="#1a1408" font-weight="700">${fmt(stateData.fillFrac*100, 0)}%</text>`;
+    } else {
+      svg.innerHTML += `<text x="${xL + holdW/2}" y="${holdTop + holdH/2 + 3}" text-anchor="middle" font-size="10" fill="#5a6578">EMPTY</text>`;
+    }
+
+    svg.innerHTML += `<rect x="${xL + holdW * 0.25}" y="${holdTop - 12}" width="${holdW * 0.5}" height="12" fill="#2a3550" stroke="#5a6890" stroke-width="0.5"/>`;
+    const stateColor = stateData.state === 'FULL' ? '#95e1a3' : stateData.state === 'PF' ? '#ffb74d' : '#5a6578';
+    svg.innerHTML += `
+      <text x="${xL + holdW/2}" y="${holdBot + 14}" text-anchor="middle" font-size="10" font-weight="600" fill="${stateColor}">${h.name || ('H'+(h.idx+1))}</text>
+      <text x="${xL + holdW/2}" y="${holdBot + 26}" text-anchor="middle" font-size="8" fill="#8b95ad">${stateData.wt > 0 ? fmt(stateData.wt, 0) + 't' : '—'}</text>
+    `;
+  });
+
+  // Ballast tank visualization — small rectangles below the hull, color by fill
+  if (s.ballastData && s.ballastData.length > 0) {
+    const balY = oy + drawH + 36;
+    const balH = 14;
+    s.ballastData.forEach(b => {
+      if (b.wt <= 0.1) return;
+      const tankX = ox + (b.lcg / LBP) * drawW;
+      // Width by capacity proportion
+      const tankW = Math.max(8, Math.min(30, b.cap / 50));
+      const xL = tankX - tankW/2;
+      const fillFrac = b.frac;
+      const opacity = 0.4 + fillFrac * 0.5;
+      svg.innerHTML += `
+        <rect x="${xL}" y="${balY}" width="${tankW}" height="${balH}" fill="#0f1626" stroke="#4ecdc4" stroke-width="0.6" opacity="0.7"/>
+        <rect x="${xL + 1}" y="${balY + 1 + balH * (1-fillFrac)}" width="${tankW - 2}" height="${balH * fillFrac - 1}" fill="#4ecdc4" opacity="${opacity}"/>
+        <text x="${tankX}" y="${balY + balH + 9}" text-anchor="middle" font-size="6.5" fill="#4ecdc4" font-weight="500">${b.name}</text>
+      `;
+    });
+    svg.innerHTML += `<text x="${ox - 4}" y="${balY + 9}" text-anchor="end" font-size="8" fill="#4ecdc4" font-weight="600">BW</text>`;
+  }
+
+  svg.innerHTML += `
+    <text x="${ox + drawW/2}" y="${H - 16}" text-anchor="middle" font-size="10" fill="#8b95ad">
+      TRIM ${s.trim >= 0 ? '+' : ''}${fmt(s.trim, 2)}m ${s.trim > 0.1 ? 'BY STERN' : s.trim < -0.1 ? 'BY HEAD' : 'EVEN KEEL'}
+    </text>
+    <text x="${ox + drawW/2}" y="${H - 4}" text-anchor="middle" font-size="9" fill="#5a6578">
+      Δ ${fmt(s.disp, 0)}t · DRAFT ${fmt(s.mean, 2)}m · KM ${fmt(s.KM, 2)}m · GMₒ ${fmt(s.GMo, 2)}m
+    </text>
+    <g transform="translate(${ox}, 6)">
+      <rect x="0" y="0" width="10" height="10" fill="${GRADES[0] ? GRADES[0].color : '#d4a574'}"/><text x="14" y="9" font-size="9" fill="#8b95ad">${GRADES[0] ? GRADES[0].name.toUpperCase() : 'GRAIN'}</text>
+      ${GRADES.length > 1 ? `<rect x="${GRADES[0].name.length*6 + 24}" y="0" width="10" height="10" fill="${GRADES[1].color}"/><text x="${GRADES[0].name.length*6 + 38}" y="9" font-size="9" fill="#8b95ad">${GRADES[1].name.toUpperCase()}</text>` : ''}
+      <rect x="220" y="0" width="10" height="10" fill="#4ecdc4" opacity="0.7"/><text x="234" y="9" font-size="9" fill="#8b95ad">BALLAST</text>
+      <text x="290" y="9" font-size="9" fill="#b388ff">G = LCG</text>
+      <text x="340" y="9" font-size="9" fill="#4ecdc4">B = LCB</text>
+    </g>
+  `;
+}
+
+function drawStrengthCurves(s) {
+  const svg = $('strengthSVG');
+  const W = 900, H = 260;
+  svg.innerHTML = '';
+  const pad = { l: 60, r: 80, t: 30, b: 40 };
+  const w = W - pad.l - pad.r, h = H - pad.t - pad.b;
+  const LBP = s.LBP;
+  const SFvals = s.SFarr.map(v => v / s.SF_limit * 100);
+  const BMvals = s.BMarr.map(v => v / s.BM_limit * 100);
+  const yMax = 130, yMin = -130;
+  const xOf = (i) => pad.l + (i / (s.SFarr.length - 1)) * w;
+  const yOf = (v) => pad.t + h * (1 - (v - yMin) / (yMax - yMin));
+
+  for (let yv = yMin; yv <= yMax; yv += 30) {
+    const y = yOf(yv);
+    svg.innerHTML += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + w}" y2="${y}" stroke="#232c42" stroke-width="0.4"/><text x="${pad.l - 8}" y="${y + 3}" text-anchor="end" font-size="9" fill="#5a6578">${yv}%</text>`;
+  }
+  svg.innerHTML += `
+    <line x1="${pad.l}" y1="${yOf(100)}" x2="${pad.l + w}" y2="${yOf(100)}" stroke="#ff6b6b" stroke-dasharray="3,3" stroke-width="0.8" opacity="0.6"/>
+    <line x1="${pad.l}" y1="${yOf(-100)}" x2="${pad.l + w}" y2="${yOf(-100)}" stroke="#ff6b6b" stroke-dasharray="3,3" stroke-width="0.8" opacity="0.6"/>
+    <text x="${pad.l + w + 4}" y="${yOf(100) + 3}" font-size="9" fill="#ff6b6b">LIMIT</text>
+    <text x="${pad.l + w + 4}" y="${yOf(-100) + 3}" font-size="9" fill="#ff6b6b">LIMIT</text>
+    <line x1="${pad.l}" y1="${yOf(0)}" x2="${pad.l + w}" y2="${yOf(0)}" stroke="#5a6578" stroke-width="0.5"/>
+  `;
+  for (let p = 0; p <= 1; p += 0.25) {
+    const x = pad.l + p * w;
+    svg.innerHTML += `<text x="${x}" y="${H - 14}" text-anchor="middle" font-size="9" fill="#5a6578">${fmt(p * LBP, 0)}m</text>`;
+  }
+  svg.innerHTML += `
+    <text x="${pad.l - 50}" y="${pad.t + h/2}" font-size="10" fill="#8b95ad" transform="rotate(-90 ${pad.l - 50} ${pad.t + h/2})">% of LIMIT</text>
+    <text x="${pad.l + w/2}" y="${H - 2}" text-anchor="middle" font-size="9" fill="#8b95ad">DISTANCE FROM AP</text>
+  `;
+
+  let pathSF = '', pathBM = '';
+  SFvals.forEach((v, i) => { pathSF += (i === 0 ? 'M' : 'L') + ' ' + xOf(i) + ' ' + yOf(v) + ' '; });
+  BMvals.forEach((v, i) => { pathBM += (i === 0 ? 'M' : 'L') + ' ' + xOf(i) + ' ' + yOf(v) + ' '; });
+  svg.innerHTML += `<path d="${pathSF}" fill="none" stroke="#4ecdc4" stroke-width="1.8" opacity="0.9"/>`;
+  svg.innerHTML += `<path d="${pathBM}" fill="none" stroke="#ffb74d" stroke-width="1.8" opacity="0.9"/>`;
+
+  svg.innerHTML += `
+    <g transform="translate(${pad.l}, ${pad.t - 18})">
+      <line x1="0" y1="6" x2="20" y2="6" stroke="#4ecdc4" stroke-width="2"/>
+      <text x="26" y="9" font-size="10" fill="#8b95ad">SHEAR (${fmt(s.sfPct,1)}%)</text>
+      <line x1="170" y1="6" x2="190" y2="6" stroke="#ffb74d" stroke-width="2"/>
+      <text x="196" y="9" font-size="10" fill="#8b95ad">BENDING (${fmt(s.bmPct,1)}%)</text>
+    </g>
+  `;
+}
+
+function drawGZCurve(s) {
+  const svg = $('gzSVG');
+  const W = 900, H = 280;
+  svg.innerHTML = '';
+  const pad = { l: 60, r: 60, t: 30, b: 40 };
+  const w = W - pad.l - pad.r, h = H - pad.t - pad.b;
+  const maxAng = 60;
+  const harm0 = s.harm0;
+
+  const points = [], heelPoints = [];
+  for (let t = 0; t <= maxAng; t += 1) {
+    const tr = t * Math.PI / 180;
+    const GZ = s.GMo * Math.sin(tr) + 0.3 * Math.sin(tr) * Math.cos(tr);
+    const harm = harm0 * (1 - 0.2 * (t / 40));
+    points.push({ t, GZ });
+    heelPoints.push({ t, harm });
+  }
+  const allYs = points.map(p => p.GZ).concat(heelPoints.map(p => p.harm));
+  const yMin = Math.min(0, ...allYs) - 0.05;
+  const yMax = Math.max(0.5, ...allYs) + 0.1;
+
+  const xOf = (t) => pad.l + (t / maxAng) * w;
+  const yOf = (v) => pad.t + h * (1 - (v - yMin) / (yMax - yMin));
+
+  for (let t = 0; t <= maxAng; t += 10) {
+    const x = xOf(t);
+    svg.innerHTML += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${pad.t + h}" stroke="#232c42" stroke-width="0.4"/><text x="${x}" y="${H - 16}" text-anchor="middle" font-size="9" fill="#5a6578">${t}°</text>`;
+  }
+  for (let yv = 0; yv <= yMax; yv += 0.1) {
+    const y = yOf(yv);
+    svg.innerHTML += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + w}" y2="${y}" stroke="#232c42" stroke-width="0.4"/><text x="${pad.l - 8}" y="${y + 3}" text-anchor="end" font-size="9" fill="#5a6578">${fmt(yv, 2)}</text>`;
+  }
+  svg.innerHTML += `<line x1="${pad.l}" y1="${yOf(0)}" x2="${pad.l + w}" y2="${yOf(0)}" stroke="#5a6578" stroke-width="0.6"/>`;
+  svg.innerHTML += `
+    <text x="${pad.l - 45}" y="${pad.t + h/2}" font-size="10" fill="#8b95ad" transform="rotate(-90 ${pad.l - 45} ${pad.t + h/2})">ARM (m)</text>
+    <text x="${pad.l + w/2}" y="${H - 2}" text-anchor="middle" font-size="9" fill="#8b95ad">HEEL ANGLE</text>
+  `;
+
+  svg.innerHTML += `<line x1="${xOf(12)}" y1="${pad.t}" x2="${xOf(12)}" y2="${pad.t + h}" stroke="#ff6b6b" stroke-dasharray="3,3" stroke-width="0.8" opacity="0.6"/>`;
+  svg.innerHTML += `<text x="${xOf(12) + 4}" y="${pad.t + 12}" font-size="9" fill="#ff6b6b">12° LIMIT</text>`;
+
+  if (s.heelDeg > 0 && s.heelDeg < maxAng) {
+    svg.innerHTML += `<line x1="${xOf(s.heelDeg)}" y1="${pad.t}" x2="${xOf(s.heelDeg)}" y2="${pad.t + h}" stroke="#ffb74d" stroke-dasharray="2,2" stroke-width="0.8" opacity="0.7"/><text x="${xOf(s.heelDeg) + 4}" y="${pad.t + 26}" font-size="9" fill="#ffb74d">λ₀ ${fmt(s.heelDeg, 1)}°</text>`;
+  }
+
+  // Curves
+  let pathGZ = '', pathH = '';
+  points.forEach((p, i) => { pathGZ += (i === 0 ? 'M' : 'L') + ' ' + xOf(p.t) + ' ' + yOf(p.GZ) + ' '; });
+  heelPoints.forEach((p, i) => { pathH += (i === 0 ? 'M' : 'L') + ' ' + xOf(p.t) + ' ' + yOf(p.harm) + ' '; });
+  svg.innerHTML += `<path d="${pathGZ}" fill="none" stroke="#4ecdc4" stroke-width="2"/>`;
+  svg.innerHTML += `<path d="${pathH}" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.9"/>`;
+
+  // Shade residual area
+  let areaPath = `M ${xOf(s.heelDeg)} ${yOf(harm0 * (1 - 0.2 * (s.heelDeg / 40)))} `;
+  for (let t = s.heelDeg; t <= 40; t += 0.5) {
+    const tr = t * Math.PI / 180;
+    const GZ = s.GMo * Math.sin(tr) + 0.3 * Math.sin(tr) * Math.cos(tr);
+    const harmV = harm0 * (1 - 0.2 * (t / 40));
+    areaPath += `L ${xOf(t)} ${yOf(Math.max(GZ, harmV))} `;
+  }
+  for (let t = 40; t >= s.heelDeg; t -= 0.5) {
+    areaPath += `L ${xOf(t)} ${yOf(harm0 * (1 - 0.2 * (t / 40)))} `;
+  }
+  areaPath += 'Z';
+  svg.innerHTML += `<path d="${areaPath}" fill="#95e1a3" opacity="0.18"/>`;
+
+  svg.innerHTML += `
+    <g transform="translate(${pad.l}, ${pad.t - 18})">
+      <line x1="0" y1="6" x2="20" y2="6" stroke="#4ecdc4" stroke-width="2"/>
+      <text x="26" y="9" font-size="10" fill="#8b95ad">GZ Righting Arm</text>
+      <line x1="160" y1="6" x2="180" y2="6" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="186" y="9" font-size="10" fill="#8b95ad">Grain Heeling Arm</text>
+      <rect x="340" y="1" width="10" height="10" fill="#95e1a3" opacity="0.3"/>
+      <text x="354" y="9" font-size="10" fill="#8b95ad">Residual ${fmt(s.area, 4)} m·rad</text>
+    </g>
+  `;
+}
+
+function drawVHMCurves(s) {
+  const svg = $('vhmSVG');
+  const W = 900, H = 240;
+  svg.innerHTML = '';
+  const pad = { l: 60, r: 60, t: 30, b: 40 };
+  const w = W - pad.l - pad.r, h = H - pad.t - pad.b;
+  let maxVHM = 0;
+  HOLDS.forEach(hd => hd.vhmCurve.forEach(p => { if (p[1] > maxVHM) maxVHM = p[1]; }));
+  if (maxVHM === 0) maxVHM = 5000;
+  const xOf = (f) => pad.l + f * w;
+  const yOf = (v) => pad.t + h * (1 - v / (maxVHM * 1.1));
+
+  for (let f = 0; f <= 1; f += 0.1) {
+    const x = xOf(f);
+    svg.innerHTML += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${pad.t + h}" stroke="#232c42" stroke-width="0.4"/><text x="${x}" y="${H - 16}" text-anchor="middle" font-size="9" fill="#5a6578">${fmt(f * 100, 0)}%</text>`;
+  }
+  for (let v = 0; v <= maxVHM * 1.1; v += maxVHM / 5) {
+    const y = yOf(v);
+    svg.innerHTML += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + w}" y2="${y}" stroke="#232c42" stroke-width="0.4"/><text x="${pad.l - 8}" y="${y + 3}" text-anchor="end" font-size="9" fill="#5a6578">${fmt(v, 0)}</text>`;
+  }
+  svg.innerHTML += `<text x="${pad.l - 45}" y="${pad.t + h/2}" font-size="10" fill="#8b95ad" transform="rotate(-90 ${pad.l - 45} ${pad.t + h/2})">VHM m⁴</text><text x="${pad.l + w/2}" y="${H - 2}" text-anchor="middle" font-size="9" fill="#8b95ad">FILL FRACTION</text>`;
+
+  const colors = ['#ffb74d', '#4ecdc4', '#ff6b6b', '#95e1a3', '#b388ff', '#e8ecf4', '#d4a574'];
+  HOLDS.forEach((hd, i) => {
+    const col = colors[i % colors.length];
+    let path = '';
+    const sorted = [...hd.vhmCurve].sort((a, b) => a[0] - b[0]);
+    sorted.forEach((p, k) => { path += (k === 0 ? 'M' : 'L') + ' ' + xOf(p[0]) + ' ' + yOf(p[1]) + ' '; });
+    svg.innerHTML += `<path d="${path}" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.85"/>`;
+
+    const op = s.holdData.find(d => d.idx === i);
+    if (op && op.fillFrac > 0) {
+      const opVHM = interpVHM(hd.vhmCurve, op.fillFrac);
+      svg.innerHTML += `<circle cx="${xOf(op.fillFrac)}" cy="${yOf(opVHM)}" r="5" fill="${col}" stroke="#0a0e1a" stroke-width="2"/><text x="${xOf(op.fillFrac)}" y="${yOf(opVHM) - 9}" text-anchor="middle" font-size="9" fill="${col}" font-weight="600">${hd.name}</text>`;
+    }
+  });
+
+  let lx = pad.l;
+  HOLDS.forEach((hd, i) => {
+    const col = colors[i % colors.length];
+    svg.innerHTML += `<line x1="${lx}" y1="${pad.t - 12}" x2="${lx + 14}" y2="${pad.t - 12}" stroke="${col}" stroke-width="2"/><text x="${lx + 18}" y="${pad.t - 9}" font-size="9" fill="#8b95ad">${hd.name || ('H'+(i+1))}</text>`;
+    lx += 60;
+  });
+}
+
+/* ---------- Export ---------- */
+function exportPlan() {
+  if (!LAST_SOLUTION) { alert('Run AUTO-SOLVE first'); return; }
+  const s = LAST_SOLUTION.state;
+  const data = {
+    vessel: {
+      name: $('vName').value, imo: $('vIMO').value,
+      LBP: +$('vLBP').value, beam: +$('vBeam').value, depth: +$('vDepth').value,
+      summerDraft: +$('vDraft').value, lightship: +$('vLS').value, summerDWT: +$('vDWT').value,
+      lsVCG: +$('vLSVCG').value, lsLCG: +$('vLSLCG').value
+    },
+    hydrostatic: HYDRO,
+    consumables: { HFO: +$('vHFO').value, DO: +$('vDO').value, FW: +$('vFW').value, bunkerVCG: +$('vBVCG').value, bunkerLCG: +$('vBLCG').value, FSM: +$('vFSM').value, constant: +$('vConst').value, constCG: $('vConstCG').value },
+    cargo: { grain: $('cGrain').selectedOptions[0].text, SF: +$('cSF').value, density: +$('cRho').value },
+    holds: HOLDS,
+    solution: {
+      compliant: LAST_SOLUTION.valid,
+      cargoLoaded: s.cargoWt, displacement: s.disp, meanDraft: s.mean,
+      KG: s.KG, KGv: s.KGv, GMo: s.GMo, heelDeg: s.heelDeg, residualArea: s.area, trim: s.trim,
+      maxSFpct: s.sfPct, maxBMpct: s.bmPct,
+      allocation: s.holdData.map((h, i) => ({ hold: h.name || ('H' + (h.idx + 1)), state: h.state, volume_m3: h.volUsed, weight_mt: h.wt, fillPct: h.fillFrac * 100, VHM_m4: h.vhm }))
+    },
+    timestamp: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `stowplan_${($('vName').value || 'vessel').replace(/\s+/g, '_')}_${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function printPlan() { window.print(); }
+
+/* Plan staleness — inputs mark the plan stale; user clicks Solve to recompute.
+   No auto-solve on every keystroke (was causing focus loss + UI freezes during typing). */
+let _planStale = false;
+function scheduleResolve() {
+  _planStale = true;
+  const btn = $('solveBtn');
+  if (btn) {
+    btn.classList.add('stale');
+    const lbl = $('iterLabel');
+    if (lbl) lbl.textContent = '◆ Inputs changed — click to re-solve';
+  }
+  // Also flag the cargo banner
+  const stalePill = $('stalePill');
+  if (stalePill) stalePill.style.display = 'inline-block';
+}
+function clearStaleFlag() {
+  _planStale = false;
+  const btn = $('solveBtn');
+  if (btn) btn.classList.remove('stale');
+  const stalePill = $('stalePill');
+  if (stalePill) stalePill.style.display = 'none';
+}
+// Bind input listeners — they just mark stale, do NOT auto-solve
+['vName','vIMO','vLBP','vBeam','vDepth','vDraft','vLS','vDWT','vLSVCG','vLSLCG',
+ 'vHFO','vDO','vFW','vBVCG','vBLCG','vFSM','vConst','vConstCG','cSF','cRho','vArrPct','vArrTrim'].forEach(id => {
+  const el = $(id);
+  if (el) el.addEventListener('input', scheduleResolve);
+});
+
+/* ============================================================
+   GUIDED WIZARD — plain-language, one-question-per-screen setup
+   Writes into the same vessel fields the expert form uses, then
+   reveals the dashboard and solves. Starts from the closest
+   template so the complex per-hold VHM curves and hydrostatics
+   are inherited (a novice cannot reliably transcribe those).
+   ============================================================ */
+let WIZ_STEP = 0;
+let WIZ_BASE = 'HANDY';  // which template the user starts from
+
+/* Each step: title, intro, and an array of fields.
+   Field: { id, label, where (booklet guidance), unit, type, min, max,
+            validate(val, allInputs) -> warning string or null } */
+const WIZ_STEPS = [
+  {
+    title: 'Welcome aboard',
+    intro: 'This guided setup walks you through a safe pre-stow plan one question at a time. You\'ll copy numbers straight from your vessel\'s approved <b>Trim &amp; Stability Booklet</b> (also called the Grain Loading Booklet). Have it open — paper or PDF. Takes about 5 minutes.',
+    custom: 'welcome'
+  },
+  {
+    title: 'Start from a similar ship',
+    intro: 'Pick the ship size closest to yours. This pre-loads a realistic stability profile (hold shapes, hydrostatics) that you\'ll then correct with your own booklet values. <b>The closer the match, the more accurate your starting point.</b>',
+    custom: 'template'
+  },
+  {
+    title: 'Which ship is this?',
+    intro: 'Just for labeling your plan — these don\'t affect any calculation.',
+    fields: [
+      { id: 'vName', label: 'Vessel name', where: 'The name on the front of your booklet.', type: 'text' },
+      { id: 'vIMO', label: 'IMO number', where: 'A 7-digit number, usually on the booklet cover or the ship\'s certificates. Optional.', type: 'text' }
+    ]
+  },
+  {
+    title: 'How big is the ship?',
+    intro: 'These are the main dimensions. Every stability booklet lists them on the first page or two, often in a box labeled "Principal Particulars" or "Principal Dimensions".',
+    fields: [
+      { id: 'vLBP', label: 'Length between perpendiculars (LBP)', where: 'Look for <b>"LBP"</b> or <b>"Length B.P."</b> in Principal Particulars. It\'s a bit shorter than the total ship length.', unit: 'metres', type: 'number', min: 50, max: 360,
+        validate: (v) => (v < 80 || v > 300) ? 'Most Handysize/Supramax are 150–200 m. Double-check this is LBP, not overall length.' : null },
+      { id: 'vBeam', label: 'Beam (width)', where: 'Labeled <b>"Breadth"</b> or <b>"Beam (moulded)"</b> in Principal Particulars.', unit: 'metres', type: 'number', min: 10, max: 60,
+        validate: (v) => (v < 18 || v > 45) ? 'Handysize/Supramax beam is usually 23–33 m.' : null },
+      { id: 'vDepth', label: 'Moulded depth', where: 'Labeled <b>"Depth (moulded)"</b> — keel to main deck. Not the same as draft.', unit: 'metres', type: 'number', min: 5, max: 35 },
+      { id: 'vDraft', label: 'Summer draft', where: 'The deepest you\'re allowed to load in normal seawater. Labeled <b>"Summer draught"</b> or shown at the Summer load line. On the Plimsoll mark it\'s the "S".', unit: 'metres', type: 'number', min: 4, max: 25,
+        validate: (v) => (v < 6 || v > 16) ? 'Handysize/Supramax summer draft is usually 9.5–13 m.' : null }
+    ]
+  },
+  {
+    title: 'Empty ship weight',
+    intro: 'Now two key weights. These come from the <b>Deadweight Scale</b> or "Hydrostatic Particulars" page, or the cover summary.',
+    fields: [
+      { id: 'vLS', label: 'Lightship weight', where: 'The weight of the empty ship — no cargo, fuel, water, or stores. Labeled <b>"Lightship"</b> or <b>"Light Displacement"</b>.', unit: 'tonnes', type: 'number', min: 1000, max: 40000,
+        validate: (v) => (v < 3000 || v > 20000) ? 'Handysize/Supramax lightship is usually 6,000–12,000 t.' : null },
+      { id: 'vDWT', label: 'Summer deadweight (DWT)', where: 'The maximum total weight of everything you can load (cargo + fuel + water + stores) at summer draft. Labeled <b>"Deadweight"</b> or <b>"Summer DWT"</b>.', unit: 'tonnes', type: 'number', min: 5000, max: 120000,
+        validate: (v, all) => {
+          if (+all.vLS && v < +all.vLS) return 'Deadweight should be larger than lightship — re-check both numbers.';
+          return (v < 20000 || v > 75000) ? 'Handysize is ~28,000–40,000 t; Supramax ~50,000–63,000 t DWT.' : null;
+        } }
+    ]
+  },
+  {
+    title: 'Where the weight sits (empty ship)',
+    intro: 'This is the trickiest part, but it\'s critical for safety. The ship\'s "centre of gravity" when empty. Find the <b>Lightship</b> row in your booklet — it lists these alongside the lightship weight.',
+    fields: [
+      { id: 'vLSVCG', label: 'Lightship VCG (height of centre of gravity)', where: 'Labeled <b>"VCG"</b>, <b>"KG"</b>, or <b>"Vertical CG"</b> on the Lightship line. Measured up from the keel. Usually a bit above half the ship\'s depth.', unit: 'metres above keel', type: 'number', min: 1, max: 30,
+        validate: (v, all) => (+all.vDepth && (v > +all.vDepth)) ? 'VCG above the deck is unusual — re-check. It should be below the moulded depth.' : null },
+      { id: 'vLSLCG', label: 'Lightship LCG (fore-aft position)', where: 'Labeled <b>"LCG"</b> or <b>"Longitudinal CG"</b> on the Lightship line. Measured from the aft perpendicular (stern reference). If your booklet measures from midships, tell a planner — don\'t guess.', unit: 'm from stern (AP)', type: 'number', min: 0, max: 360 }
+    ]
+  },
+  {
+    title: 'Fuel, water & stores for this voyage',
+    intro: 'How much fuel, fresh water and stores you\'ll sail with. These come from your own departure plan, not the booklet. Rough figures are fine — you can refine later.',
+    fields: [
+      { id: 'vHFO', label: 'Heavy fuel oil (HFO)', where: 'Your planned departure fuel. If unsure, a Handysize carries roughly 600–900 t for an ocean voyage.', unit: 'tonnes', type: 'number', min: 0, max: 5000 },
+      { id: 'vDO', label: 'Diesel / marine gas oil', where: 'Usually 80–150 t.', unit: 'tonnes', type: 'number', min: 0, max: 1000 },
+      { id: 'vFW', label: 'Fresh water', where: 'Usually 150–350 t.', unit: 'tonnes', type: 'number', min: 0, max: 2000 }
+    ]
+  },
+  {
+    title: 'What are you loading?',
+    intro: 'The grain cargo. Pick the commodity — its stowage factor (how much space a tonne takes) fills in automatically. You can fine-tune on the next screen.',
+    custom: 'cargo'
+  },
+  {
+    title: 'Port limits',
+    intro: 'Finally, any draft restriction at your load and discharge ports. If a port is shallow, you can\'t sail as deep as the summer mark. Leave at summer draft if there\'s no restriction.',
+    fields: [
+      { id: 'vPLDraft', label: 'Load port — maximum draft', where: 'The deepest draft the load port/berth allows. If no restriction, use your summer draft.', unit: 'metres', type: 'number', min: 4, max: 25 },
+      { id: 'vPLDensity', label: 'Load port — water density', where: 'Seawater is 1.025. Rivers/docks are fresher: brackish ≈ 1.010, fresh ≈ 1.000. On the cargo doc it may say "dock water density".', unit: 't/m³', type: 'number', min: 0.995, max: 1.030, step: 0.001 },
+      { id: 'vPDDraft', label: 'Discharge port — maximum draft', where: 'Deepest draft allowed at the discharge berth. If no restriction, use summer draft.', unit: 'metres', type: 'number', min: 4, max: 25 }
+    ],
+    finalCaveat: true
+  }
+];
+
+function wizStart() {
+  WIZ_STEP = 0;
+  $('wizOverlay').classList.add('active');
+  wizRender();
+}
+
+function wizSkipToExpert() {
+  $('wizOverlay').classList.remove('active');
+}
+
+function wizRenderProgress() {
+  const pct = (WIZ_STEP / (WIZ_STEPS.length - 1)) * 100;
+  $('wizProgress').style.width = pct + '%';
+  $('wizStepLabel').textContent = `Step ${WIZ_STEP + 1} of ${WIZ_STEPS.length}`;
+  $('wizBack').style.visibility = WIZ_STEP === 0 ? 'hidden' : 'visible';
+  $('wizNext').textContent = WIZ_STEP === WIZ_STEPS.length - 1 ? 'Build my plan ✓' : 'Next ›';
+}
+
+function wizRender() {
+  const step = WIZ_STEPS[WIZ_STEP];
+  const body = $('wizBody');
+  let html = `<h2>${step.title}</h2><div class="wiz-intro">${step.intro}</div>`;
+
+  if (step.custom === 'welcome') {
+    html += `
+      <div style="text-align:center;padding:10px 0 4px">
+        <div style="font-size:54px;margin-bottom:8px">⚓</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--ink-mute);line-height:1.7;text-transform:uppercase;letter-spacing:0.08em">
+          IMO Grain Code A.7.1 compliant<br>Departure &amp; arrival both verified
+        </div>
+      </div>
+      <div style="margin-top:18px;padding:12px 14px;background:rgba(255,183,77,0.06);border:1px solid rgba(255,183,77,0.2);border-radius:6px;font-size:12px;line-height:1.6;color:var(--ink-mute)">
+        <b style="color:var(--accent)">Don't have your booklet handy?</b> You can still explore using the example ship's data — but a real plan needs your real booklet numbers. Never sail a plan built on guessed values.
+      </div>`;
+  } else if (step.custom === 'template') {
+    html += `<div class="wiz-template-grid">
+      <div class="wiz-template-card ${WIZ_BASE==='HANDY'?'selected':''}" onclick="wizPickTemplate('HANDY')">
+        <h3>Handysize</h3>
+        <div class="specs">~28,000–40,000 t DWT<br>~170 m LBP · 5 holds<br>Smaller bulk carrier</div>
+      </div>
+      <div class="wiz-template-card ${WIZ_BASE==='SUPRA'?'selected':''}" onclick="wizPickTemplate('SUPRA')">
+        <h3>Supramax</h3>
+        <div class="specs">~50,000–63,000 t DWT<br>~190 m LBP · 5 holds<br>Mid-size bulk carrier</div>
+      </div>
+    </div>
+    <div style="margin-top:16px;font-size:12px;line-height:1.6;color:var(--ink-dim)">
+      Both have 5 cargo holds (typical for these classes). After picking, you'll correct the key numbers with your booklet values. The hold shapes and grain heeling moment tables are inherited from this profile and scaled to your hold sizes.
+    </div>`;
+  } else if (step.custom === 'cargo') {
+    const g = GRADES[0] || { type: 'Hard Winter Wheat', sf: 1.212, target: 0 };
+    html += `
+      <div class="wiz-field">
+        <label>Commodity</label>
+        <div class="wiz-where">Pick what you're loading. The <b>stowage factor</b> (space per tonne) sets automatically — it's on your cargo documents or the shipper's declaration if you want to verify.</div>
+        <select id="wizCommodity" onchange="wizCommodityChange()">
+          <option data-sf="1.212" ${g.type==='Hard Winter Wheat'?'selected':''}>Hard Winter Wheat (SF 1.212)</option>
+          <option data-sf="1.254" ${g.type==='Soft Wheat'?'selected':''}>Soft Wheat (SF 1.254)</option>
+          <option data-sf="1.324" ${g.type==='Corn'?'selected':''}>Corn / Maize (SF 1.324)</option>
+          <option data-sf="1.482" ${g.type==='Barley'?'selected':''}>Barley (SF 1.482)</option>
+          <option data-sf="1.380" ${g.type==='Soybean'?'selected':''}>Soybeans (SF 1.380)</option>
+          <option data-sf="1.310" ${g.type==='Rye'?'selected':''}>Rye (SF 1.310)</option>
+          <option data-sf="1.270" ${g.type==='Rice'?'selected':''}>Rice (SF 1.270)</option>
+          <option data-sf="1.286" ${g.type==='Sorghum'?'selected':''}>Sorghum (SF 1.286)</option>
+        </select>
+      </div>
+      <div class="wiz-field">
+        <label>How much do you want to load?</label>
+        <div class="wiz-where">Choose <b>Maximize</b> to load as much as the ship safely can, or enter a fixed charter-party quantity.</div>
+        <select id="wizCargoMode" onchange="wizCargoModeChange()">
+          <option value="MAX">Maximize — load to the safe limit</option>
+          <option value="TARGET">Target a specific quantity</option>
+        </select>
+      </div>
+      <div class="wiz-field" id="wizTargetWrap" style="display:none">
+        <label>Target quantity</label>
+        <div class="wiz-unit-row">
+          <input type="number" id="wizTargetQty" value="${g.target||30000}" />
+          <span class="wiz-unit-tag">tonnes</span>
+        </div>
+      </div>`;
+  } else if (step.fields) {
+    const cur = wizCurrentValues();
+    step.fields.forEach(f => {
+      const val = cur[f.id] != null ? cur[f.id] : '';
+      html += `<div class="wiz-field">
+        <label>${f.label}</label>
+        ${f.where ? `<div class="wiz-where">📖 ${f.where}</div>` : ''}
+        ${f.unit
+          ? `<div class="wiz-unit-row"><input type="${f.type}" id="wiz_${f.id}" value="${val}" ${f.step?`step="${f.step}"`:''} oninput="wizValidateField('${f.id}')" /><span class="wiz-unit-tag">${f.unit}</span></div>`
+          : `<input type="${f.type}" id="wiz_${f.id}" value="${val}" oninput="wizValidateField('${f.id}')" />`
+        }
+        <div class="wiz-warn" id="wizwarn_${f.id}"></div>
+      </div>`;
+    });
+    if (step.finalCaveat) {
+      html += `<div style="margin-top:18px;padding:14px 16px;background:rgba(255,107,107,0.06);border:1px solid rgba(255,107,107,0.25);border-radius:6px;font-size:12px;line-height:1.65;color:var(--ink-mute)">
+        <b style="color:var(--accent-3)">⚠ Before you sail this plan:</b> the hold shapes, grain heeling moments and hydrostatics are inherited from the <b>${WIZ_BASE === 'SUPRA' ? 'Supramax' : 'Handysize'}</b> reference profile, scaled to the dimensions you entered. This gives a realistic <b>pre-stow estimate</b> for planning and chartering. For the <b>final certified loading plan</b>, the figures must be checked against your vessel's approved booklet by a qualified officer — especially the per-hold grain heeling moment tables.
+      </div>`;
+    }
+  }
+
+  body.innerHTML = html;
+  wizRenderProgress();
+
+  // Restore cargo sub-state
+  if (step.custom === 'cargo') {
+    const modeEl = $('vCargoMode');
+    if (modeEl && modeEl.value === 'TARGET') {
+      $('wizCargoMode').value = 'TARGET';
+      $('wizTargetWrap').style.display = '';
+    }
+  }
+}
+
+function wizCurrentValues() {
+  // Pull current field values so revisiting a step shows what was entered
+  const ids = ['vName','vIMO','vLBP','vBeam','vDepth','vDraft','vLS','vDWT','vLSVCG','vLSLCG','vHFO','vDO','vFW','vPLDraft','vPLDensity','vPDDraft'];
+  const out = {};
+  ids.forEach(id => { const el = $(id); if (el) out[id] = el.value; });
+  return out;
+}
+
+function wizPickTemplate(key) {
+  WIZ_BASE = key;
+  loadTemplate(key);
+  wizRender();
+}
+
+function wizCommodityChange() {
+  // handled on Next
+}
+function wizCargoModeChange() {
+  const mode = $('wizCargoMode').value;
+  $('wizTargetWrap').style.display = mode === 'TARGET' ? '' : 'none';
+}
+
+function wizValidateField(fieldId) {
+  const step = WIZ_STEPS[WIZ_STEP];
+  if (!step.fields) return true;
+  const f = step.fields.find(x => x.id === fieldId);
+  if (!f) return true;
+  const el = $('wiz_' + fieldId);
+  const warnEl = $('wizwarn_' + fieldId);
+  if (!el || !warnEl) return true;
+  const val = f.type === 'number' ? +el.value : el.value;
+  // Gather sibling values for cross-field validation
+  const all = {};
+  step.fields.forEach(x => { const e = $('wiz_' + x.id); if (e) all[x.id] = e.value; });
+  // Merge with current saved values for cross-step checks
+  Object.assign(all, wizCurrentValues(), all);
+  let warning = null;
+  if (f.validate) warning = f.validate(val, all);
+  if (warning) { warnEl.textContent = '⚠ ' + warning; warnEl.classList.add('show'); }
+  else { warnEl.classList.remove('show'); }
+  return true; // warnings don't block — they advise
+}
+
+function wizCommitStep() {
+  const step = WIZ_STEPS[WIZ_STEP];
+  if (step.fields) {
+    step.fields.forEach(f => {
+      const el = $('wiz_' + f.id);
+      if (el && $(f.id)) $(f.id).value = el.value;
+    });
+  } else if (step.custom === 'cargo') {
+    const commoditySel = $('wizCommodity');
+    if (commoditySel) {
+      const opt = commoditySel.selectedOptions[0];
+      const sf = +opt.dataset.sf;
+      const type = opt.text.split(' (')[0];
+      if (GRADES[0]) { GRADES[0].type = type; GRADES[0].sf = sf; }
+      else GRADES[0] = { name: 'Grade A', type, sf, color: GRADE_COLORS[0], target: 0, moloo: 5, tolType: 'MOLOO' };
+    }
+    const mode = $('wizCargoMode') ? $('wizCargoMode').value : 'MAX';
+    if ($('vCargoMode')) $('vCargoMode').value = mode;
+    if (mode === 'TARGET') {
+      const qty = +($('wizTargetQty') ? $('wizTargetQty').value : 30000);
+      if ($('vTotalTarget')) $('vTotalTarget').value = qty;
+      GRADES[0].target = 0; // total target governs in single-grade
+    }
+    renderGrades();
+    updateVoyageDisplay();
+    // Sync mode toggle buttons
+    document.querySelectorAll('#vyModeToggle button').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+  }
+}
+
+function wizNext() {
+  wizCommitStep();
+  if (WIZ_STEP < WIZ_STEPS.length - 1) {
+    WIZ_STEP++;
+    wizRender();
+  } else {
+    // Finish: close, solve, done
+    $('wizOverlay').classList.remove('active');
+    $('vName') && renderGrades();
+    scheduleResolve();
+    solveStowage();
+  }
+}
+
+function wizPrev() {
+  wizCommitStep();
+  if (WIZ_STEP > 0) { WIZ_STEP--; wizRender(); }
+}
+
+/* INIT */
+loadTemplate('HANDY');
+solveStowage();
+</script>
+</body>
+</html>
